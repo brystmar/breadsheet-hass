@@ -19,14 +19,29 @@ BLUEPRINT = Path(__file__).parent.parent / "blueprints/automation/breadsheet/bak
 BAKE_ID = "0196f2a0-0000-7000-8000-0000000b0001"
 
 
-def step_event(position: int = 2, text: str = "Mix", scheduled_at: str = "2026-11-09T19:05:00+00:00",
-               wait_started_at: str | None = "2026-11-09T18:05:00+00:00") -> dict:
+def step_event(
+    position: int = 2,
+    text: str = "Mix",
+    scheduled_at: str = "2026-11-09T19:05:00+00:00",
+    wait_started_at: str | None = "2026-11-09T18:05:00+00:00",
+) -> dict:
     """What the integration's step events carry (step_events.step_event_data)."""
-    return {"bake_id": BAKE_ID, "bake_name": "Weekend Loaf", "bake_path": "/bakes/abc123", "position": position,
-            "text": text, "note": None, "scheduled_at": scheduled_at, "wait_started_at": wait_started_at,
-            "hands_on_seconds": 600,
-            "next_position": position + 1, "next_text": "Bake", "next_scheduled_at": None,
-            "steps_done": position - 1, "steps_total": 3}
+    return {
+        "bake_id": BAKE_ID,
+        "bake_name": "Weekend Loaf",
+        "bake_path": "/bakes/abc123",
+        "position": position,
+        "text": text,
+        "note": None,
+        "scheduled_at": scheduled_at,
+        "wait_started_at": wait_started_at,
+        "hands_on_seconds": 600,
+        "next_position": position + 1,
+        "next_text": "Bake",
+        "next_scheduled_at": None,
+        "steps_done": position - 1,
+        "steps_total": 3,
+    }
 
 
 @pytest.fixture
@@ -38,10 +53,12 @@ def register_phone(hass: HomeAssistant, name: str, manufacturer: str) -> None:
     """A companion app device, the way the mobile_app integration registers one (with one of its sensors)."""
     entry = MockConfigEntry(domain="mobile_app", title=name)
     entry.add_to_hass(hass)
-    device = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("mobile_app", name)},
-                                                    name=name, manufacturer=manufacturer)
-    sensor = er.async_get(hass).async_get_or_create("sensor", "mobile_app", f"{name}_battery", config_entry=entry,
-                                                    device_id=device.id)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("mobile_app", name)}, name=name, manufacturer=manufacturer
+    )
+    sensor = er.async_get(hass).async_get_or_create(
+        "sensor", "mobile_app", f"{name}_battery", config_entry=entry, device_id=device.id
+    )
     # As if the sensor were loaded: integration_entities() lists only loaded entities (entity_sources) when no
     # config entry is titled after the integration, which is how the blueprint finds companion app devices
     entity_sources(hass)[sensor.entity_id] = {"domain": "mobile_app", "config_entry": entry.entry_id}
@@ -63,11 +80,19 @@ async def use_blueprint(hass: HomeAssistant, **inputs: Any) -> None:
     target = Path(hass.config.path("blueprints/automation/breadsheet/bake_notifications.yaml"))
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(BLUEPRINT, target)
-    assert await async_setup_component(hass, "automation", {"automation": {
-        "alias": "Bake notifications",
-        "use_blueprint": {"path": "breadsheet/bake_notifications.yaml",
-                          "input": {"notify_services": ["notify.mobile_app_phone"], **inputs}},
-    }})
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "alias": "Bake notifications",
+                "use_blueprint": {
+                    "path": "breadsheet/bake_notifications.yaml",
+                    "input": {"notify_services": ["notify.mobile_app_phone"], **inputs},
+                },
+            }
+        },
+    )
     await hass.async_block_till_done()
     assert hass.states.get("automation.bake_notifications").state == "on"
 
@@ -111,10 +136,13 @@ async def test_warnings_are_off_unless_turned_on(hass: HomeAssistant, notified: 
     assert notified == []
 
 
-@pytest.mark.parametrize(("inputs", "event_type"), [({"send_upcoming": False}, "breadsheet_step_upcoming"),
-                                                    ({"send_late": False}, "breadsheet_step_late")])
-async def test_warnings_and_reminders_can_be_turned_off(hass: HomeAssistant, notified: list, inputs: dict,
-                                                       event_type: str) -> None:
+@pytest.mark.parametrize(
+    ("inputs", "event_type"),
+    [({"send_upcoming": False}, "breadsheet_step_upcoming"), ({"send_late": False}, "breadsheet_step_late")],
+)
+async def test_warnings_and_reminders_can_be_turned_off(
+    hass: HomeAssistant, notified: list, inputs: dict, event_type: str
+) -> None:
     await use_blueprint(hass, **inputs)
     await fire(hass, event_type, step_event())
     assert notified == []
@@ -123,6 +151,7 @@ async def test_warnings_and_reminders_can_be_turned_off(hass: HomeAssistant, not
 async def test_every_phone_is_notified_even_if_one_fails(hass: HomeAssistant, notified: list) -> None:
     async def broken(call: ServiceCall) -> None:
         raise HomeAssistantError("phone unreachable")
+
     hass.services.async_register("notify", "mobile_app_old_phone", broken)
     await use_blueprint(hass, notify_services=["notify.mobile_app_old_phone", "notify.mobile_app_phone"])
     await fire(hass, "breadsheet_step_due", step_event())
@@ -146,8 +175,9 @@ async def test_done_checks_the_step_off(hass: HomeAssistant, completed: list) ->
 
 
 @pytest.mark.parametrize("action", ["SOMETHING_ELSE", "BREADSHEET_DONE|only-two", "", None])
-async def test_other_notification_buttons_are_ignored(hass: HomeAssistant, completed: list, notified: list,
-                                                      action: str | None) -> None:
+async def test_other_notification_buttons_are_ignored(
+    hass: HomeAssistant, completed: list, notified: list, action: str | None
+) -> None:
     await use_blueprint(hass)
     await fire(hass, "mobile_app_notification_action", {"action": action} if action is not None else {})
     assert completed == [] and notified == []
@@ -163,20 +193,34 @@ def in_minutes(minutes: float) -> str:
     return (dt_util.utcnow() + timedelta(minutes=minutes)).isoformat()
 
 
-def changed(next_position: int | None = 2, text: str | None = "Mix", at: str | None = None, done: int = 1,
-            started: str | None = "10 minutes ago") -> dict:
+def changed(
+    next_position: int | None = 2,
+    text: str | None = "Mix",
+    at: str | None = None,
+    done: int = 1,
+    started: str | None = "10 minutes ago",
+) -> dict:
     """What breadsheet_bake_changed (and breadsheet_bake_progress) carry (step_events.bake_changed_data)."""
-    return {"bake_id": BAKE_ID, "bake_name": "Weekend Loaf", "bake_path": "/bakes/abc123",
-            "next_position": next_position, "next_text": text,
-            "next_scheduled_at": at if at is not None or next_position is None else in_minutes(30),
-            "wait_started_at": in_minutes(-10) if started == "10 minutes ago" else started,
-            "steps_done": done, "steps_total": 3}
+    return {
+        "bake_id": BAKE_ID,
+        "bake_name": "Weekend Loaf",
+        "bake_path": "/bakes/abc123",
+        "next_position": next_position,
+        "next_text": text,
+        "next_scheduled_at": at if at is not None or next_position is None else in_minutes(30),
+        "wait_started_at": in_minutes(-10) if started == "10 minutes ago" else started,
+        "steps_done": done,
+        "steps_total": 3,
+    }
 
 
 def cards(notified: list) -> list[dict]:
     """The live_update and clear_notification calls, as (message, data)."""
-    return [call.data for call in notified if call.data.get("data", {}).get("live_update")
-            or call.data.get("message") == "clear_notification"]
+    return [
+        call.data
+        for call in notified
+        if call.data.get("data", {}).get("live_update") or call.data.get("message") == "clear_notification"
+    ]
 
 
 class TestLiveActivities:
@@ -201,7 +245,10 @@ class TestLiveActivities:
         data = card["data"]
         assert data["tag"] == f"breadsheet_{BAKE_ID}"
         assert (data["chronometer"], data["when"], data["when_relative"]) == (
-            True, int(dt_util.parse_datetime(at).timestamp()), False)
+            True,
+            int(dt_util.parse_datetime(at).timestamp()),
+            False,
+        )
         assert abs(data["progress"] - 600) <= 2 and abs(data["progress_max"] - 2400) <= 2
         assert data["critical_text"] == "Mix 2/3"
         assert (data["alert_once"], data["clickAction"]) == (True, f"/breadsheet/{BAKE_ID}")
@@ -220,15 +267,19 @@ class TestLiveActivities:
         await fire(hass, "breadsheet_bake_progress", changed(next_position=1, done=0, started=None))
         assert len(cards(notified)) == 1  # nothing to refresh
 
-    async def test_an_iphone_fills_the_bar_itself_and_gets_no_minute_updates(self, hass: HomeAssistant,
-                                                                              iphone: list, notified: list) -> None:
+    async def test_an_iphone_fills_the_bar_itself_and_gets_no_minute_updates(
+        self, hass: HomeAssistant, iphone: list, notified: list
+    ) -> None:
         await use_blueprint(hass, notify_services=["notify.mobile_app_sam_s_iphone", "notify.mobile_app_phone"])
         await fire(hass, "breadsheet_bake_changed", changed())
         (card,) = cards(iphone)
         data = card["data"]
         assert "progress" not in data and "progress_max" not in data
         assert (data["progress_bar_direction"], data["silent"], data["url"]) == (
-            "increasing", True, f"/breadsheet/{BAKE_ID}")
+            "increasing",
+            True,
+            f"/breadsheet/{BAKE_ID}",
+        )
         assert data["critical_text"] == "Mix 2/3" and data["chronometer"] is True
 
         await fire(hass, "breadsheet_bake_progress", changed())
@@ -252,26 +303,32 @@ class TestLiveActivities:
         await fire(hass, "breadsheet_bake_changed", changed(at=in_minutes(5 * 60)))
         assert cards(notified) == [{"message": "clear_notification", "data": {"tag": f"breadsheet_{BAKE_ID}"}}]
 
-    async def test_minute_updates_neither_bring_back_nor_clear_a_long_wait_s_card(self, hass: HomeAssistant,
-                                                                                  notified: list) -> None:
+    async def test_minute_updates_neither_bring_back_nor_clear_a_long_wait_s_card(
+        self, hass: HomeAssistant, notified: list
+    ) -> None:
         await use_blueprint(hass)
         await fire(hass, "breadsheet_bake_progress", changed(at=in_minutes(5 * 60)))
         await fire(hass, "breadsheet_bake_progress", changed(at=in_minutes(60), started=in_minutes(-5 * 60)))
         assert notified == []
 
-    async def test_and_comes_back_with_the_warning_before_the_next_step(self, hass: HomeAssistant,
-                                                                         notified: list) -> None:
+    async def test_and_comes_back_with_the_warning_before_the_next_step(
+        self, hass: HomeAssistant, notified: list
+    ) -> None:
         await use_blueprint(hass, live_activities=True, send_upcoming=False)
-        await fire(hass, "breadsheet_step_upcoming", step_event(position=3, text="Bake", scheduled_at=in_minutes(2),
-                                                                wait_started_at=in_minutes(-6 * 60)))
+        await fire(
+            hass,
+            "breadsheet_step_upcoming",
+            step_event(position=3, text="Bake", scheduled_at=in_minutes(2), wait_started_at=in_minutes(-6 * 60)),
+        )
         assert [card["message"] for card in cards(notified)] == ["Bake"]
         assert len(notified) == 1  # the card only: the warning itself is turned off
 
     async def test_the_warning_leaves_a_showing_card_alone(self, hass: HomeAssistant, iphone: list) -> None:
         """Sending it again would restart the iPhone's bar just before the step ends."""
         await use_blueprint(hass, notify_services=["notify.mobile_app_sam_s_iphone"])
-        await fire(hass, "breadsheet_step_upcoming", step_event(scheduled_at=in_minutes(2),
-                                                                wait_started_at=in_minutes(-30)))
+        await fire(
+            hass, "breadsheet_step_upcoming", step_event(scheduled_at=in_minutes(2), wait_started_at=in_minutes(-30))
+        )
         assert cards(iphone) == []
 
     async def test_steps_due_now_get_no_update(self, hass: HomeAssistant, notified: list) -> None:
@@ -284,23 +341,32 @@ class TestLiveActivities:
         await fire(hass, "breadsheet_bake_changed", changed(next_position=None, text=None, done=3))
         assert [card["message"] for card in cards(notified)] == ["clear_notification"]
 
-    async def test_an_ended_bake_clears_its_card_and_step_notifications(self, hass: HomeAssistant,
-                                                                         notified: list) -> None:
+    async def test_an_ended_bake_clears_its_card_and_step_notifications(
+        self, hass: HomeAssistant, notified: list
+    ) -> None:
         await use_blueprint(hass, live_activities=True)
         await fire(hass, "breadsheet_bake_ended", {"bake_id": BAKE_ID, "steps_total": 3, "outcome": "canceled"})
         assert [card["data"]["tag"] for card in cards(notified)] == [
-            f"breadsheet_{BAKE_ID}", f"breadsheet_{BAKE_ID}_1", f"breadsheet_{BAKE_ID}_2", f"breadsheet_{BAKE_ID}_3"]
+            f"breadsheet_{BAKE_ID}",
+            f"breadsheet_{BAKE_ID}_1",
+            f"breadsheet_{BAKE_ID}_2",
+            f"breadsheet_{BAKE_ID}_3",
+        ]
 
-    async def test_an_ended_bake_without_a_step_count_still_clears_its_card(self, hass: HomeAssistant,
-                                                                            notified: list) -> None:
+    async def test_an_ended_bake_without_a_step_count_still_clears_its_card(
+        self, hass: HomeAssistant, notified: list
+    ) -> None:
         await use_blueprint(hass, live_activities=True)
         await fire(hass, "breadsheet_bake_ended", {"bake_id": BAKE_ID})
         assert cards(notified) == [{"message": "clear_notification", "data": {"tag": f"breadsheet_{BAKE_ID}"}}]
 
     async def test_the_warning_and_the_card_both_go_out(self, hass: HomeAssistant, notified: list) -> None:
         await use_blueprint(hass, send_upcoming=True, live_activities=True)
-        await fire(hass, "breadsheet_step_upcoming", step_event(scheduled_at=in_minutes(2),
-                                                                wait_started_at=in_minutes(-6 * 60)))
+        await fire(
+            hass,
+            "breadsheet_step_upcoming",
+            step_event(scheduled_at=in_minutes(2), wait_started_at=in_minutes(-6 * 60)),
+        )
         assert len(notified) == 2
         assert notified[0].data["message"].startswith("At ")
         assert notified[1].data["data"]["live_update"] is True

@@ -15,8 +15,13 @@ from .models import Bake
 def account_device(coordinator: BreadsheetCoordinator) -> DeviceInfo:
     """The breadsheet account this config entry paired with."""
     entry = coordinator.config_entry
-    return DeviceInfo(identifiers={(DOMAIN, str(entry.unique_id))}, name=f"Breadsheet ({entry.title})",
-                      manufacturer="Breadsheet", model="Account", entry_type=DeviceEntryType.SERVICE)
+    return DeviceInfo(
+        identifiers={(DOMAIN, str(entry.unique_id))},
+        name=f"Breadsheet ({entry.title})",
+        manufacturer="Breadsheet",
+        model="Account",
+        entry_type=DeviceEntryType.SERVICE,
+    )
 
 
 class BreadsheetEntity(CoordinatorEntity[BreadsheetCoordinator]):
@@ -39,9 +44,14 @@ class BreadsheetBakeEntity(BreadsheetEntity):
         self._attr_translation_key = key
         on_production = coordinator.config_entry.data.get(CONF_API_URL) == DEFAULT_API_URL
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, bake.id)}, name=bake.name, manufacturer="Breadsheet", model="Bake",
-            entry_type=DeviceEntryType.SERVICE, via_device=(DOMAIN, str(coordinator.config_entry.unique_id)),
-            configuration_url=f"{WEB_URL}{bake.path}" if on_production and bake.path else None)
+            identifiers={(DOMAIN, bake.id)},
+            name=bake.name,
+            manufacturer="Breadsheet",
+            model="Bake",
+            entry_type=DeviceEntryType.SERVICE,
+            via_device=(DOMAIN, str(coordinator.config_entry.unique_id)),
+            configuration_url=f"{WEB_URL}{bake.path}" if on_production and bake.path else None,
+        )
 
     @property
     def bake(self) -> Bake | None:

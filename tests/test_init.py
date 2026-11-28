@@ -10,8 +10,9 @@ from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 from .conftest import TOKEN, bake_json, mock_bakes
 
 
-async def test_setup_and_unload(hass: HomeAssistant, mock_config_entry: MockConfigEntry,
-                                aioclient_mock: AiohttpClientMocker) -> None:
+async def test_setup_and_unload(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
     mock_bakes(aioclient_mock)
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -22,9 +23,12 @@ async def test_setup_and_unload(hass: HomeAssistant, mock_config_entry: MockConf
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
 
 
-async def test_diagnostics_never_include_the_token(hass: HomeAssistant, hass_client: ClientSessionGenerator,
-                                                   mock_config_entry: MockConfigEntry,
-                                                   aioclient_mock: AiohttpClientMocker) -> None:
+async def test_diagnostics_never_include_the_token(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
     mock_bakes(aioclient_mock, [bake_json()], interval=60)
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)

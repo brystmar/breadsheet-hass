@@ -34,6 +34,7 @@ def fake_cloud(*, subscribed: bool = True, connected: bool = True) -> SimpleName
         if not cloud.connected:
             raise CloudNotAvailable
         return CLOUDHOOK
+
     cloud.async_active_subscription = lambda hass: subscribed
     cloud.async_get_or_create_cloudhook = get_or_create
     cloud.async_delete_cloudhook = AsyncMock()
@@ -42,7 +43,9 @@ def fake_cloud(*, subscribed: bool = True, connected: bool = True) -> SimpleName
         def add(hass, *args):
             cloud.listeners[name] = args[-1]
             return lambda: cloud.listeners.pop(name, None)
+
         return add
+
     cloud.async_listen_connection_change = listen("connection")
     cloud.async_listen_cloudhook_change = listen("cloudhook")
     return cloud
@@ -69,36 +72,35 @@ def polls(aioclient_mock: AiohttpClientMocker) -> int:
 
 class TestRegistering:
     async def test_without_an_external_address_breadsheet_is_told_to_stop(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         mock_bakes(aioclient_mock, [], interval=120)
         await set_up(hass, mock_config_entry)
         assert webhook_calls(aioclient_mock) == [("DELETE", {})]
         assert mock_config_entry.runtime_data.nudges.kind == "none"
 
     async def test_an_external_https_address_is_registered(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         await external_url(hass, "https://ha.example.com")
         mock_bakes(aioclient_mock, [], interval=120)
         await set_up(hass, mock_config_entry)
         webhook_id = mock_config_entry.data[CONF_WEBHOOK_ID]
-        assert webhook_calls(aioclient_mock) == [
-            ("PUT", {"url": f"https://ha.example.com/api/webhook/{webhook_id}"})]
+        assert webhook_calls(aioclient_mock) == [("PUT", {"url": f"https://ha.example.com/api/webhook/{webhook_id}"})]
         assert mock_config_entry.runtime_data.nudges.kind == "external"
 
     @pytest.mark.parametrize("url", ["http://ha.example.com", "https://ha.example.com:8123"])
     async def test_breadsheet_only_calls_https_on_443(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            url: str) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry, url: str
+    ) -> None:
         await external_url(hass, url)
         mock_bakes(aioclient_mock, [], interval=120)
         await set_up(hass, mock_config_entry)
         assert webhook_calls(aioclient_mock) == [("DELETE", {})]
 
     async def test_a_cloudhook_comes_first(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         await external_url(hass, "https://ha.example.com")
         mock_bakes(aioclient_mock, [], interval=120)
         with patch("custom_components.breadsheet.nudges.cloud_component", return_value=fake_cloud()):
@@ -107,8 +109,8 @@ class TestRegistering:
         assert mock_config_entry.runtime_data.nudges.kind == "cloud"
 
     async def test_cloud_connecting_later_registers_then(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         cloud = fake_cloud(connected=False)
         mock_bakes(aioclient_mock, [], interval=120)
         with patch("custom_components.breadsheet.nudges.cloud_component", return_value=cloud):
@@ -120,8 +122,8 @@ class TestRegistering:
         assert webhook_calls(aioclient_mock) == [("PUT", {"url": CLOUDHOOK})]
 
     async def test_nothing_is_sent_again_when_nothing_changed(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         await external_url(hass, "https://ha.example.com")
         mock_bakes(aioclient_mock, [], interval=120)
         await set_up(hass, mock_config_entry)
@@ -129,12 +131,19 @@ class TestRegistering:
         assert len(webhook_calls(aioclient_mock)) == 1
 
     async def test_an_address_breadsheet_refuses_is_logged_once(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            caplog: pytest.LogCaptureFixture) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
         await external_url(hass, "https://ha.internal.example")
         aioclient_mock.get(BAKES_URL, json={"bakes": []}, headers={"X-Breadsheet-Poll-Interval": "120"})
-        aioclient_mock.put(WEBHOOK_URL, status=HTTPStatus.BAD_REQUEST,
-                           json=error_body("webhook_url_invalid", "Webhooks must be on the public internet."))
+        aioclient_mock.put(
+            WEBHOOK_URL,
+            status=HTTPStatus.BAD_REQUEST,
+            json=error_body("webhook_url_invalid", "Webhooks must be on the public internet."),
+        )
         await set_up(hass, mock_config_entry)
         await mock_config_entry.runtime_data.nudges.async_register()
         assert len(webhook_calls(aioclient_mock)) == 1
@@ -143,8 +152,12 @@ class TestRegistering:
         assert mock_config_entry.runtime_data.nudges.kind == "none"
 
     async def test_registering_is_retried_after_the_next_good_poll(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            freezer: FrozenDateTimeFactory) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        freezer: FrozenDateTimeFactory,
+    ) -> None:
         await external_url(hass, "https://ha.example.com")
         aioclient_mock.get(BAKES_URL, json={"bakes": []}, headers={"X-Breadsheet-Poll-Interval": "120"})
         aioclient_mock.put(WEBHOOK_URL, exc=aiohttp.ClientConnectionError())
@@ -158,12 +171,13 @@ class TestRegistering:
         assert [method for method, _ in webhook_calls(aioclient_mock)] == ["PUT"]
 
     async def test_re_pairing_keeps_the_webhook_id(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         mock_bakes(aioclient_mock, [], interval=120)
         await set_up(hass, mock_config_entry)
         webhook_id = mock_config_entry.data[CONF_WEBHOOK_ID]
         from .conftest import DEVICES_URL, pairing_response
+
         aioclient_mock.post(DEVICES_URL, status=HTTPStatus.CREATED, json=pairing_response(token="new-token"))
         result = await mock_config_entry.start_reauth_flow(hass)
         await hass.config_entries.flow.async_configure(result["flow_id"], {"pairing_code": "ABCD-EFGH"})
@@ -173,8 +187,12 @@ class TestRegistering:
 
 class TestNudges:
     async def test_a_nudge_polls_at_once(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            hass_client_no_auth) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        hass_client_no_auth,
+    ) -> None:
         mock_bakes(aioclient_mock, [], interval=120)
         await set_up(hass, mock_config_entry)
         before = polls(aioclient_mock)
@@ -190,8 +208,13 @@ class TestNudges:
         assert list(mock_config_entry.runtime_data.coordinator.data.bakes)  # the new bake is in
 
     async def test_a_burst_of_nudges_costs_one_extra_poll(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            hass_client_no_auth, freezer: FrozenDateTimeFactory) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        hass_client_no_auth,
+        freezer: FrozenDateTimeFactory,
+    ) -> None:
         mock_bakes(aioclient_mock, [], interval=120)
         await set_up(hass, mock_config_entry)
         aioclient_mock.clear_requests()
@@ -206,8 +229,12 @@ class TestNudges:
         assert polls(aioclient_mock) == 2  # the first at once, the rest folded into one
 
     async def test_after_unloading_nudges_do_nothing(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            hass_client_no_auth) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        hass_client_no_auth,
+    ) -> None:
         mock_bakes(aioclient_mock, [], interval=120)
         await set_up(hass, mock_config_entry)
         await hass.config_entries.async_unload(mock_config_entry.entry_id)
@@ -220,14 +247,15 @@ class TestNudges:
 
 class TestRemoval:
     async def test_removing_stops_nudges_and_deletes_the_cloudhook(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         cloud = fake_cloud()
         mock_bakes(aioclient_mock, [], interval=120)
         with patch("custom_components.breadsheet.nudges.cloud_component", return_value=cloud):
             await set_up(hass, mock_config_entry)
             aioclient_mock.clear_requests()
             from .conftest import mock_webhook
+
             mock_webhook(aioclient_mock)
             await hass.config_entries.async_remove(mock_config_entry.entry_id)
             await hass.async_block_till_done()
@@ -235,8 +263,8 @@ class TestRemoval:
         cloud.async_delete_cloudhook.assert_awaited_once()
 
     async def test_removing_works_when_breadsheet_is_down(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         mock_bakes(aioclient_mock, [], interval=120)
         await set_up(hass, mock_config_entry)
         aioclient_mock.clear_requests()
@@ -246,8 +274,8 @@ class TestRemoval:
 
 
 async def test_diagnostics_say_which_kind_but_not_the_address(
-        hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-        hass_client) -> None:
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry, hass_client
+) -> None:
     await external_url(hass, "https://ha.example.com")
     mock_bakes(aioclient_mock, [], interval=120)
     await set_up(hass, mock_config_entry)

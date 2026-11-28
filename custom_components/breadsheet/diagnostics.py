@@ -28,7 +28,8 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Breadsh
         "coordinator": {
             "last_update_success": coordinator.last_update_success,
             "update_interval_seconds": coordinator.update_interval.total_seconds()
-            if coordinator.update_interval else None,
+            if coordinator.update_interval
+            else None,
             "last_synced": state.last_synced.isoformat() if state and state.last_synced else None,
             "active_fancy_bakes": len(state.bakes) if state else 0,
         },

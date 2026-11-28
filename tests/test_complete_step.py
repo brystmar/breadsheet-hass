@@ -35,9 +35,11 @@ def under_way() -> dict:
     """Step 1 checked off at 18:05 (wait 1 hour); step 2 due 19:05 (wait 7 hours); step 3 due 02:05."""
     bake = bake_json(projected_end="2026-11-10T02:05:00+00:00")
     bake["status"] = "in_progress"
-    bake["steps"] = [step_json(1, "2026-11-09T18:00:00+00:00", 3600, completed_at="2026-11-09T18:05:00+00:00"),
-                     step_json(2, "2026-11-09T19:05:00+00:00", 25200),
-                     step_json(3, "2026-11-10T02:05:00+00:00", 0)]
+    bake["steps"] = [
+        step_json(1, "2026-11-09T18:00:00+00:00", 3600, completed_at="2026-11-09T18:05:00+00:00"),
+        step_json(2, "2026-11-09T19:05:00+00:00", 25200),
+        step_json(3, "2026-11-10T02:05:00+00:00", 0),
+    ]
     return bake
 
 
@@ -58,8 +60,7 @@ async def set_up(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 
 
 async def complete(hass: HomeAssistant, position: int = 2, bake_id: str = BAKE_ID) -> None:
-    await hass.services.async_call(DOMAIN, "complete_step", {"bake_id": bake_id, "position": position},
-                                   blocking=True)
+    await hass.services.async_call(DOMAIN, "complete_step", {"bake_id": bake_id, "position": position}, blocking=True)
     await hass.async_block_till_done()
 
 
@@ -108,8 +109,8 @@ class TestReprojection:
 
 class TestCompleteStep:
     async def test_it_shows_at_once_and_reaches_breadsheet(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         await set_up(hass, mock_config_entry)
         assert next_step(hass) == "Step 2"
@@ -126,8 +127,12 @@ class TestCompleteStep:
         assert aioclient_mock.mock_calls[-1][0] == "GET"  # then a refresh
 
     async def test_the_late_reminder_doesnt_fire(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            frozen: FrozenDateTimeFactory) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        frozen: FrozenDateTimeFactory,
+    ) -> None:
         late = async_capture_events(hass, EVENT_STEP_LATE)
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         aioclient_mock.post(CHECK_OFF_URL, exc=aiohttp.ClientConnectionError())
@@ -137,17 +142,25 @@ class TestCompleteStep:
         assert late == []
 
     async def test_a_step_already_done_sends_nothing(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-            mock_config_entry: MockConfigEntry) -> None:
+        self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         await set_up(hass, mock_config_entry)
         await complete(hass, position=1)
         assert posts(aioclient_mock) == []
 
-    @pytest.mark.parametrize(("bake_id", "position", "key"), [("nope", 2, "unknown_bake"), (BAKE_ID, 9, "unknown_step")])
+    @pytest.mark.parametrize(
+        ("bake_id", "position", "key"), [("nope", 2, "unknown_bake"), (BAKE_ID, 9, "unknown_step")]
+    )
     async def test_unknown_bakes_and_steps_are_errors(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            bake_id: str, position: int, key: str) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        bake_id: str,
+        position: int,
+        key: str,
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         await set_up(hass, mock_config_entry)
         with pytest.raises(ServiceValidationError) as caught:
@@ -157,16 +170,24 @@ class TestCompleteStep:
 
 class TestOutages:
     async def test_a_check_off_waits_and_retries_with_its_original_time(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            frozen: FrozenDateTimeFactory, hass_storage: dict[str, Any]) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        frozen: FrozenDateTimeFactory,
+        hass_storage: dict[str, Any],
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
-        aioclient_mock.post(CHECK_OFF_URL, status=HTTPStatus.SERVICE_UNAVAILABLE, json=error_body("service_unavailable"))
+        aioclient_mock.post(
+            CHECK_OFF_URL, status=HTTPStatus.SERVICE_UNAVAILABLE, json=error_body("service_unavailable")
+        )
         await set_up(hass, mock_config_entry)
 
         await complete(hass)
         assert next_step(hass) == "Step 3"
         assert [item["completed_at"] for item in queued(hass_storage, mock_config_entry)] == [
-            "2026-11-09T19:07:00+00:00"]
+            "2026-11-09T19:07:00+00:00"
+        ]
 
         aioclient_mock.clear_requests()
         mock_bakes(aioclient_mock, [checked_off()], interval=60, etag='"v2"')
@@ -178,11 +199,19 @@ class TestOutages:
         assert queued(hass_storage, mock_config_entry) == []
 
     async def test_retry_after_is_honored(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            frozen: FrozenDateTimeFactory) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        frozen: FrozenDateTimeFactory,
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
-        aioclient_mock.post(CHECK_OFF_URL, status=HTTPStatus.TOO_MANY_REQUESTS, json=error_body("rate_limited"),
-                            headers={"Retry-After": "90"})
+        aioclient_mock.post(
+            CHECK_OFF_URL,
+            status=HTTPStatus.TOO_MANY_REQUESTS,
+            json=error_body("rate_limited"),
+            headers={"Retry-After": "90"},
+        )
         await set_up(hass, mock_config_entry)
         await complete(hass)
         await wait(hass, frozen, 60)
@@ -191,8 +220,12 @@ class TestOutages:
         assert len(posts(aioclient_mock)) == 2
 
     async def test_polls_dont_undo_a_waiting_check_off(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            frozen: FrozenDateTimeFactory) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        frozen: FrozenDateTimeFactory,
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         aioclient_mock.post(CHECK_OFF_URL, exc=aiohttp.ClientConnectionError())
         await set_up(hass, mock_config_entry)
@@ -205,8 +238,12 @@ class TestOutages:
         assert next_step(hass) == "Step 3"
 
     async def test_a_refused_check_off_is_dropped(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            hass_storage: dict[str, Any]) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        hass_storage: dict[str, Any],
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         aioclient_mock.post(CHECK_OFF_URL, status=HTTPStatus.CONFLICT, json=error_body("bake_completed"))
         await set_up(hass, mock_config_entry)
@@ -215,8 +252,12 @@ class TestOutages:
         assert next_step(hass) == "Step 2"  # refreshed from breadsheet, which never took it
 
     async def test_a_revoked_token_keeps_the_check_off_and_asks_to_pair(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            hass_storage: dict[str, Any]) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        hass_storage: dict[str, Any],
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         aioclient_mock.post(CHECK_OFF_URL, status=HTTPStatus.UNAUTHORIZED, json=error_body("token_invalid"))
         await set_up(hass, mock_config_entry)
@@ -225,8 +266,13 @@ class TestOutages:
         assert [flow["context"]["source"] for flow in hass.config_entries.flow.async_progress()] == [SOURCE_REAUTH]
 
     async def test_tapping_twice_queues_once(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            frozen: FrozenDateTimeFactory, hass_storage: dict[str, Any]) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        frozen: FrozenDateTimeFactory,
+        hass_storage: dict[str, Any],
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         aioclient_mock.post(CHECK_OFF_URL, exc=aiohttp.ClientConnectionError())
         await set_up(hass, mock_config_entry)
@@ -239,12 +285,22 @@ class TestOutages:
 
 class TestRestarts:
     async def test_waiting_check_offs_are_sent_after_a_restart(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            hass_storage: dict[str, Any]) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        hass_storage: dict[str, Any],
+    ) -> None:
         hass_storage[checkoffs_storage_key(mock_config_entry.entry_id)] = {
-            "version": 1, "key": checkoffs_storage_key(mock_config_entry.entry_id), "data": {"checkoffs": [
-                {"bake_id": BAKE_ID, "position": 2, "completed_at": "2026-11-09T19:06:00+00:00", "attempts": 3},
-                {"bake_id": BAKE_ID, "position": "not a number", "completed_at": "x"}]}}
+            "version": 1,
+            "key": checkoffs_storage_key(mock_config_entry.entry_id),
+            "data": {
+                "checkoffs": [
+                    {"bake_id": BAKE_ID, "position": 2, "completed_at": "2026-11-09T19:06:00+00:00", "attempts": 3},
+                    {"bake_id": BAKE_ID, "position": "not a number", "completed_at": "x"},
+                ]
+            },
+        }
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         aioclient_mock.post(CHECK_OFF_URL, json={"bake": checked_off("2026-11-09T19:06:00+00:00")})
         await set_up(hass, mock_config_entry)
@@ -252,19 +308,29 @@ class TestRestarts:
         assert queued(hass_storage, mock_config_entry) == []
 
     async def test_very_old_check_offs_are_given_up(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            hass_storage: dict[str, Any]) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        hass_storage: dict[str, Any],
+    ) -> None:
         hass_storage[checkoffs_storage_key(mock_config_entry.entry_id)] = {
-            "version": 1, "key": checkoffs_storage_key(mock_config_entry.entry_id), "data": {"checkoffs": [
-                {"bake_id": BAKE_ID, "position": 2, "completed_at": "2026-11-06T19:06:00+00:00"}]}}
+            "version": 1,
+            "key": checkoffs_storage_key(mock_config_entry.entry_id),
+            "data": {"checkoffs": [{"bake_id": BAKE_ID, "position": 2, "completed_at": "2026-11-06T19:06:00+00:00"}]},
+        }
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         await set_up(hass, mock_config_entry)
         assert posts(aioclient_mock) == []
         assert queued(hass_storage, mock_config_entry) == []
 
     async def test_removing_the_integration_deletes_waiting_check_offs(
-            self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
-            hass_storage: dict[str, Any]) -> None:
+        self,
+        hass: HomeAssistant,
+        aioclient_mock: AiohttpClientMocker,
+        mock_config_entry: MockConfigEntry,
+        hass_storage: dict[str, Any],
+    ) -> None:
         mock_bakes(aioclient_mock, [under_way()], interval=60)
         aioclient_mock.post(CHECK_OFF_URL, exc=aiohttp.ClientConnectionError())
         await set_up(hass, mock_config_entry)

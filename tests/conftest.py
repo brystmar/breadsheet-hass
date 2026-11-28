@@ -19,51 +19,91 @@ OTHER_USER_ID = "0196f2a0-0000-7000-8000-000000000002"
 TOKEN = "test-device-token"
 
 
-def pairing_response(user_id: str = USER_ID, username: str = "baker", token: str = TOKEN,
-                     connection_id: str = "0196f2a0-0000-7000-8000-00000000c001") -> dict:
+def pairing_response(
+    user_id: str = USER_ID,
+    username: str = "baker",
+    token: str = TOKEN,
+    connection_id: str = "0196f2a0-0000-7000-8000-00000000c001",
+) -> dict:
     """The shape of a real 201 from POST /api/v2/devices."""
     return {
         "token": token,
-        "connection": {"id": connection_id, "label": "Home", "created_at": "2026-11-09T18:00:00+00:00",
-                       "last_used_at": None,
-                       "scopes": ["recipes:read", "recipes:write", "bakes:read", "bakes:write"]},
-        "user": {"id": user_id, "username": username, "created_at": "2026-11-01T00:00:00+00:00",
-                 "is_admin": False},
+        "connection": {
+            "id": connection_id,
+            "label": "Home",
+            "created_at": "2026-11-09T18:00:00+00:00",
+            "last_used_at": None,
+            "scopes": ["recipes:read", "recipes:write", "bakes:read", "bakes:write"],
+        },
+        "user": {"id": user_id, "username": username, "created_at": "2026-11-01T00:00:00+00:00", "is_admin": False},
     }
 
 
-def step_json(position: int, scheduled_at: str | None, wait: int, *, completed_at: str | None = None,
-              skipped: bool = False) -> dict:
+def step_json(
+    position: int, scheduled_at: str | None, wait: int, *, completed_at: str | None = None, skipped: bool = False
+) -> dict:
     """The shape of a real `bake step` from breadsheet (docs/api-v2.md)."""
     return {
-        "position": position, "text": f"Step {position}", "note": None,
-        "wait_min": wait, "wait_max": wait, "wait_chosen": wait, "wait_outside_range": False,
-        "active_seconds": None, "needs_presence": None,
+        "position": position,
+        "text": f"Step {position}",
+        "note": None,
+        "wait_min": wait,
+        "wait_max": wait,
+        "wait_chosen": wait,
+        "wait_outside_range": False,
+        "active_seconds": None,
+        "needs_presence": None,
         "hands_on": {"seconds": 600, "estimated": True, "needs_presence": True},
-        "skipped": skipped, "skipped_at": None, "skipped_at_local": None,
-        "scheduled_at": scheduled_at, "scheduled_at_local": scheduled_at,
-        "completed_at": completed_at, "completed_at_local": completed_at,
+        "skipped": skipped,
+        "skipped_at": None,
+        "skipped_at_local": None,
+        "scheduled_at": scheduled_at,
+        "scheduled_at_local": scheduled_at,
+        "completed_at": completed_at,
+        "completed_at_local": completed_at,
     }
 
 
-def bake_json(bake_id: str = BAKE_ID, *, projected_end: str = "2026-11-10T02:00:00+00:00",
-              name: str = "Weekend Loaf") -> dict:
+def bake_json(
+    bake_id: str = BAKE_ID, *, projected_end: str = "2026-11-10T02:00:00+00:00", name: str = "Weekend Loaf"
+) -> dict:
     """The shape of a real active Fancy `bake` from breadsheet (docs/api-v2.md)."""
     return {
-        "id": bake_id, "suffix": "abc123", "path": "/bakes/abc123", "name": name,
-        "recipe_id": "0196f2a0-0000-7000-8000-0000000a0001", "recipe_path": "/recipes/weekend-loaf",
-        "recipe_deleted": False, "anchor_type": "start", "anchor_time": "2026-11-09T18:00:00+00:00",
-        "time_zone": "America/Los_Angeles", "alert_mode": "fancy", "status": "not_started", "outcome": None,
-        "created_via": "web", "started_at": "2026-11-09T17:50:00+00:00", "completed_at": None,
-        "projected_end": projected_end, "projected_end_local": projected_end,
-        "steps": [step_json(1, "2026-11-09T18:00:00+00:00", 3600),
-                  step_json(2, "2026-11-09T19:00:00+00:00", 25200),
-                  step_json(3, "2026-11-10T02:00:00+00:00", 0)],
+        "id": bake_id,
+        "suffix": "abc123",
+        "path": "/bakes/abc123",
+        "name": name,
+        "recipe_id": "0196f2a0-0000-7000-8000-0000000a0001",
+        "recipe_path": "/recipes/weekend-loaf",
+        "recipe_deleted": False,
+        "anchor_type": "start",
+        "anchor_time": "2026-11-09T18:00:00+00:00",
+        "time_zone": "America/Los_Angeles",
+        "alert_mode": "fancy",
+        "status": "not_started",
+        "outcome": None,
+        "created_via": "web",
+        "started_at": "2026-11-09T17:50:00+00:00",
+        "completed_at": None,
+        "projected_end": projected_end,
+        "projected_end_local": projected_end,
+        "steps": [
+            step_json(1, "2026-11-09T18:00:00+00:00", 3600),
+            step_json(2, "2026-11-09T19:00:00+00:00", 25200),
+            step_json(3, "2026-11-10T02:00:00+00:00", 0),
+        ],
     }
 
 
-def mock_bakes(aioclient_mock, bakes: list[dict] | None = None, *, interval: int | None = 120,
-               etag: str = '"etag-1"', status: int = 200, **kwargs) -> None:
+def mock_bakes(
+    aioclient_mock,
+    bakes: list[dict] | None = None,
+    *,
+    interval: int | None = 120,
+    etag: str = '"etag-1"',
+    status: int = 200,
+    **kwargs,
+) -> None:
     """Breadsheet's answer to HA's poll, with its real headers."""
     headers = {"ETag": etag}
     if interval is not None:
@@ -96,8 +136,11 @@ def mock_config_entry() -> MockConfigEntry:
         domain=DOMAIN,
         title="baker",
         unique_id=USER_ID,
-        data={CONF_API_URL: DEFAULT_API_URL, CONF_TOKEN: TOKEN,
-              CONF_CONNECTION_ID: "0196f2a0-0000-7000-8000-00000000c001"},
+        data={
+            CONF_API_URL: DEFAULT_API_URL,
+            CONF_TOKEN: TOKEN,
+            CONF_CONNECTION_ID: "0196f2a0-0000-7000-8000-00000000c001",
+        },
     )
 
 

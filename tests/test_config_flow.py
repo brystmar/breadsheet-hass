@@ -36,8 +36,9 @@ async def submit(hass: HomeAssistant, result: dict, code: str = "ABCD-EFGH") -> 
     return await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_PAIRING_CODE: code})
 
 
-async def test_pairing_creates_an_entry_for_the_account(hass: HomeAssistant,
-                                                         aioclient_mock: AiohttpClientMocker) -> None:
+async def test_pairing_creates_an_entry_for_the_account(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
     hass.config.location_name = "Kitchen"
     aioclient_mock.post(DEVICES_URL, status=HTTPStatus.CREATED, json=pairing_response())
 
@@ -46,8 +47,11 @@ async def test_pairing_creates_an_entry_for_the_account(hass: HomeAssistant,
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "baker"
     assert result["result"].unique_id == USER_ID
-    assert result["data"] == {CONF_API_URL: DEFAULT_API_URL, CONF_TOKEN: TOKEN,
-                              CONF_CONNECTION_ID: "0196f2a0-0000-7000-8000-00000000c001"}
+    assert result["data"] == {
+        CONF_API_URL: DEFAULT_API_URL,
+        CONF_TOKEN: TOKEN,
+        CONF_CONNECTION_ID: "0196f2a0-0000-7000-8000-00000000c001",
+    }
     # What was sent: the trimmed code, HA's name as the label, and the JSON content type breadsheet requires
     method, url, body, headers = aioclient_mock.mock_calls[0]
     assert body == {"code": "abcd-efgh", "label": "Kitchen"}
@@ -55,8 +59,9 @@ async def test_pairing_creates_an_entry_for_the_account(hass: HomeAssistant,
     assert "Authorization" not in headers
 
 
-async def test_long_names_are_cut_to_breadsheets_label_limit(hass: HomeAssistant,
-                                                             aioclient_mock: AiohttpClientMocker) -> None:
+async def test_long_names_are_cut_to_breadsheets_label_limit(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
     hass.config.location_name = "x" * 80
     aioclient_mock.post(DEVICES_URL, status=HTTPStatus.CREATED, json=pairing_response())
     await submit(hass, await start(hass))
@@ -66,12 +71,29 @@ async def test_long_names_are_cut_to_breadsheets_label_limit(hass: HomeAssistant
 @pytest.mark.parametrize(
     ("response", "field", "error"),
     [
-        ({"status": HTTPStatus.BAD_REQUEST, "json": error_body("pairing_code_invalid")}, CONF_PAIRING_CODE,
-         "invalid_code"),
-        ({"status": HTTPStatus.TOO_MANY_REQUESTS, "json": error_body("rate_limited"),
-          "headers": {"Retry-After": "600"}}, "base", "rate_limited"),
-        ({"status": HTTPStatus.SERVICE_UNAVAILABLE, "json": error_body("service_unavailable"),
-          "headers": {"Retry-After": "30"}}, "base", "cannot_connect"),
+        (
+            {"status": HTTPStatus.BAD_REQUEST, "json": error_body("pairing_code_invalid")},
+            CONF_PAIRING_CODE,
+            "invalid_code",
+        ),
+        (
+            {
+                "status": HTTPStatus.TOO_MANY_REQUESTS,
+                "json": error_body("rate_limited"),
+                "headers": {"Retry-After": "600"},
+            },
+            "base",
+            "rate_limited",
+        ),
+        (
+            {
+                "status": HTTPStatus.SERVICE_UNAVAILABLE,
+                "json": error_body("service_unavailable"),
+                "headers": {"Retry-After": "30"},
+            },
+            "base",
+            "cannot_connect",
+        ),
         ({"status": HTTPStatus.BAD_GATEWAY, "text": "<html>Bad gateway</html>"}, "base", "cannot_connect"),
         ({"exc": aiohttp.ClientConnectionError()}, "base", "cannot_connect"),
         ({"exc": TimeoutError()}, "base", "cannot_connect"),
@@ -79,8 +101,9 @@ async def test_long_names_are_cut_to_breadsheets_label_limit(hass: HomeAssistant
         ({"status": HTTPStatus.CREATED, "json": {"token": TOKEN}}, "base", "unknown"),
     ],
 )
-async def test_errors_can_be_recovered_from(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-                                            response: dict, field: str, error: str) -> None:
+async def test_errors_can_be_recovered_from(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, response: dict, field: str, error: str
+) -> None:
     aioclient_mock.post(DEVICES_URL, **response)
     result = await submit(hass, await start(hass))
     assert result["type"] is FlowResultType.FORM
@@ -92,8 +115,9 @@ async def test_errors_can_be_recovered_from(hass: HomeAssistant, aioclient_mock:
     assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
-async def test_an_account_is_set_up_once(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-                                         mock_config_entry: MockConfigEntry) -> None:
+async def test_an_account_is_set_up_once(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+) -> None:
     mock_config_entry.add_to_hass(hass)
     aioclient_mock.post(DEVICES_URL, status=HTTPStatus.CREATED, json=pairing_response(token="another-token"))
 
@@ -104,26 +128,30 @@ async def test_an_account_is_set_up_once(hass: HomeAssistant, aioclient_mock: Ai
     assert mock_config_entry.data[CONF_TOKEN] == TOKEN
 
 
-async def test_other_accounts_get_their_own_entry(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-                                                  mock_config_entry: MockConfigEntry) -> None:
+async def test_other_accounts_get_their_own_entry(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+) -> None:
     mock_config_entry.add_to_hass(hass)
-    aioclient_mock.post(DEVICES_URL, status=HTTPStatus.CREATED,
-                        json=pairing_response(user_id=OTHER_USER_ID, username="other"))
+    aioclient_mock.post(
+        DEVICES_URL, status=HTTPStatus.CREATED, json=pairing_response(user_id=OTHER_USER_ID, username="other")
+    )
     result = await submit(hass, await start(hass))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "other"
 
 
-async def test_a_development_api_url_can_be_set(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-                                                monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_development_api_url_can_be_set(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv(ENV_API_URL, "http://localhost:5050/")
     aioclient_mock.post("http://localhost:5050/api/v2/devices", status=HTTPStatus.CREATED, json=pairing_response())
     result = await submit(hass, await start(hass))
     assert result["data"][CONF_API_URL] == "http://localhost:5050/"
 
 
-async def test_reauth_pairs_the_same_account_again(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-                                                   mock_config_entry: MockConfigEntry) -> None:
+async def test_reauth_pairs_the_same_account_again(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+) -> None:
     mock_config_entry.add_to_hass(hass)
     result = await mock_config_entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
@@ -134,8 +162,9 @@ async def test_reauth_pairs_the_same_account_again(hass: HomeAssistant, aioclien
     assert result["errors"] == {CONF_PAIRING_CODE: "invalid_code"}
 
     aioclient_mock.clear_requests()
-    aioclient_mock.post(DEVICES_URL, status=HTTPStatus.CREATED,
-                        json=pairing_response(token="new-token", connection_id="new-connection"))
+    aioclient_mock.post(
+        DEVICES_URL, status=HTTPStatus.CREATED, json=pairing_response(token="new-token", connection_id="new-connection")
+    )
     result = await submit(hass, result)
 
     assert result["type"] is FlowResultType.ABORT
@@ -144,12 +173,16 @@ async def test_reauth_pairs_the_same_account_again(hass: HomeAssistant, aioclien
     assert mock_config_entry.data[CONF_CONNECTION_ID] == "new-connection"
 
 
-async def test_reauth_refuses_another_accounts_code(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-                                                    mock_config_entry: MockConfigEntry) -> None:
+async def test_reauth_refuses_another_accounts_code(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry
+) -> None:
     mock_config_entry.add_to_hass(hass)
     result = await mock_config_entry.start_reauth_flow(hass)
-    aioclient_mock.post(DEVICES_URL, status=HTTPStatus.CREATED,
-                        json=pairing_response(user_id=OTHER_USER_ID, username="other", token="wrong"))
+    aioclient_mock.post(
+        DEVICES_URL,
+        status=HTTPStatus.CREATED,
+        json=pairing_response(user_id=OTHER_USER_ID, username="other", token="wrong"),
+    )
 
     result = await submit(hass, result)
 
@@ -158,9 +191,12 @@ async def test_reauth_refuses_another_accounts_code(hass: HomeAssistant, aioclie
     assert mock_config_entry.data[CONF_TOKEN] == TOKEN
 
 
-async def test_reauth_keeps_the_entrys_api_url(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker,
-                                               monkeypatch: pytest.MonkeyPatch,
-                                               mock_config_entry: MockConfigEntry) -> None:
+async def test_reauth_keeps_the_entrys_api_url(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+    mock_config_entry: MockConfigEntry,
+) -> None:
     monkeypatch.setenv(ENV_API_URL, "http://localhost:5050")  # ignored: the entry already has its URL
     mock_config_entry.add_to_hass(hass)
     result = await mock_config_entry.start_reauth_flow(hass)
@@ -173,6 +209,7 @@ async def test_reauth_keeps_the_entrys_api_url(hass: HomeAssistant, aioclient_mo
 @pytest.mark.usefixtures("mock_setup_entry")
 async def test_the_lead_time_option(hass: HomeAssistant, mock_config_entry: MockConfigEntry) -> None:
     from custom_components.breadsheet.const import CONF_LEAD_MINUTES
+
     mock_config_entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     assert (result["type"], result["step_id"]) == (FlowResultType.FORM, "init")
@@ -187,6 +224,7 @@ async def test_the_lead_time_has_limits(hass: HomeAssistant, mock_config_entry: 
     from homeassistant.data_entry_flow import InvalidData
 
     from custom_components.breadsheet.const import CONF_LEAD_MINUTES
+
     mock_config_entry.add_to_hass(hass)
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     with pytest.raises(InvalidData):

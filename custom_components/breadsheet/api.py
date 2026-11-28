@@ -98,8 +98,13 @@ def _retry_after(response: aiohttp.ClientResponse) -> int | None:
 class BreadsheetClient:
     """Calls breadsheet's /api/v2, as the paired device when it has a token."""
 
-    def __init__(self, session: aiohttp.ClientSession, api_url: str, token: str | None = None,
-                 user_agent: str = "breadsheet-hass") -> None:
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        api_url: str,
+        token: str | None = None,
+        user_agent: str = "breadsheet-hass",
+    ) -> None:
         self._session = session
         self._base = api_url.rstrip("/") + "/api/v2"
         self._token = token
@@ -109,8 +114,12 @@ class BreadsheetClient:
         """Exchange a pairing code from breadsheet.com for a device token. Codes are single use."""
         body = await self._request("POST", "/devices", json={"code": code, "label": label}, authenticated=False)
         try:
-            return Pairing(token=body["token"], connection_id=body["connection"]["id"],
-                           user_id=body["user"]["id"], username=body["user"]["username"])
+            return Pairing(
+                token=body["token"],
+                connection_id=body["connection"]["id"],
+                user_id=body["user"]["id"],
+                username=body["user"]["username"],
+            )
         except (KeyError, TypeError) as err:
             raise BreadsheetError("Breadsheet's pairing response was missing fields") from err
 
@@ -119,8 +128,9 @@ class BreadsheetClient:
         The active Fancy bakes, the only ones HA tracks. Sends `If-None-Match` so an unchanged list is a cheap 304;
         idle polls like this are answered without waking breadsheet's database.
         """
-        response = await self._send("GET", "/bakes?status=active&alert=fancy",
-                                    headers={"If-None-Match": etag} if etag else None)
+        response = await self._send(
+            "GET", "/bakes?status=active&alert=fancy", headers={"If-None-Match": etag} if etag else None
+        )
         interval = _poll_interval(response.headers)
         new_etag = response.headers.get("ETag") or etag
         if response.status == HTTPStatus.NOT_MODIFIED:
@@ -135,8 +145,11 @@ class BreadsheetClient:
         Check off a step at the moment it happened. First write wins, so repeating it (a retry after an outage)
         changes nothing and keeps the original time.
         """
-        body = await self._request("POST", f"/bakes/{quote(bake_id, safe='')}/steps/{position}/complete",
-                                   json={"completed_at": completed_at.isoformat()})
+        body = await self._request(
+            "POST",
+            f"/bakes/{quote(bake_id, safe='')}/steps/{position}/complete",
+            json={"completed_at": completed_at.isoformat()},
+        )
         bake = body.get("bake")
         if not isinstance(bake, dict):
             raise BreadsheetConnectionError("Breadsheet's check-off response had no bake")
@@ -159,13 +172,22 @@ class BreadsheetClient:
         """Stop breadsheet's nudges to this HA."""
         await self._request("DELETE", "/device/webhook")
 
-    async def _request(self, method: str, path: str, *, json: dict[str, Any] | None = None,
-                       authenticated: bool = True) -> dict[str, Any]:
+    async def _request(
+        self, method: str, path: str, *, json: dict[str, Any] | None = None, authenticated: bool = True
+    ) -> dict[str, Any]:
         return (await self._send(method, path, json=json, authenticated=authenticated)).body
 
-    async def _send(self, method: str, path: str, *, json: dict[str, Any] | None = None,
-                    headers: Mapping[str, str] | None = None, authenticated: bool = True) -> _Response:
-        headers = {**(headers or {}),
+    async def _send(
+        self,
+        method: str,
+        path: str,
+        *,
+        json: dict[str, Any] | None = None,
+        headers: Mapping[str, str] | None = None,
+        authenticated: bool = True,
+    ) -> _Response:
+        headers = {
+            **(headers or {}),
             "Accept": "application/json",
             "User-Agent": self._user_agent,
             # Metrics only: counts this as a call from HA (agent tools send `agent` instead, from M4)
@@ -178,14 +200,16 @@ class BreadsheetClient:
             json = {} if json is None else json
 
         try:
-            async with self._session.request(method, self._base + path, json=json, headers=headers,
-                                             timeout=REQUEST_TIMEOUT) as response:
+            async with self._session.request(
+                method, self._base + path, json=json, headers=headers, timeout=REQUEST_TIMEOUT
+            ) as response:
                 if response.status in (HTTPStatus.NO_CONTENT, HTTPStatus.NOT_MODIFIED):
                     return _Response(response.status, response.headers, {})
                 if response.status >= HTTPStatus.INTERNAL_SERVER_ERROR:
                     # 503 `service_unavailable` comes with Retry-After; App Engine's own errors may not be JSON
-                    raise BreadsheetConnectionError(f"Breadsheet answered {response.status}",
-                                                    retry_after=_retry_after(response))
+                    raise BreadsheetConnectionError(
+                        f"Breadsheet answered {response.status}", retry_after=_retry_after(response)
+                    )
                 try:
                     body = await response.json(content_type=None)
                 except (aiohttp.ContentTypeError, ValueError) as err:

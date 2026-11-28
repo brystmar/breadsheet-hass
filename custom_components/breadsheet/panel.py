@@ -35,13 +35,24 @@ async def async_register_panel(hass: HomeAssistant) -> None:
     if PANEL_URL_PATH in hass.data.get(frontend.DATA_PANELS, {}):
         return
     if not hass.data.get(DATA_STATIC):  # static paths can't be removed, so they're registered once per run
-        await hass.http.async_register_static_paths([StaticPathConfig(
-            STATIC_URL, str(Path(__file__).parent / "frontend" / "breadsheet-panel.js"), cache_headers=False)])
+        await hass.http.async_register_static_paths(
+            [
+                StaticPathConfig(
+                    STATIC_URL, str(Path(__file__).parent / "frontend" / "breadsheet-panel.js"), cache_headers=False
+                )
+            ]
+        )
         hass.data[DATA_STATIC] = True
     version = (await async_get_integration(hass, DOMAIN)).version
     await panel_custom.async_register_panel(
-        hass, frontend_url_path=PANEL_URL_PATH, webcomponent_name=WEBCOMPONENT, sidebar_title="Breadsheet",
-        sidebar_icon="mdi:bread-slice", module_url=f"{STATIC_URL}?v={version}", require_admin=False)
+        hass,
+        frontend_url_path=PANEL_URL_PATH,
+        webcomponent_name=WEBCOMPONENT,
+        sidebar_title="Breadsheet",
+        sidebar_icon="mdi:bread-slice",
+        module_url=f"{STATIC_URL}?v={version}",
+        require_admin=False,
+    )
 
 
 @callback
@@ -49,18 +60,27 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_panel_url)
 
 
-@websocket_api.websocket_command({
-    probatio.Required("type"): "breadsheet/panel_url",
-    probatio.Optional("bake_id"): str,
-})
+@websocket_api.websocket_command(
+    {
+        probatio.Required("type"): "breadsheet/panel_url",
+        probatio.Optional("bake_id"): str,
+    }
+)
 @websocket_api.async_response
-async def websocket_panel_url(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
-                              msg: dict[str, Any]) -> None:
+async def websocket_panel_url(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
     """A fresh panel URL: for the account that has `bake_id`, or the first account set up."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
     bake_id = msg.get("bake_id")
-    entry = next((e for e in entries if bake_id and e.runtime_data.coordinator.data
-                  and bake_id in e.runtime_data.coordinator.data.bakes), entries[0] if entries else None)
+    entry = next(
+        (
+            e
+            for e in entries
+            if bake_id and e.runtime_data.coordinator.data and bake_id in e.runtime_data.coordinator.data.bakes
+        ),
+        entries[0] if entries else None,
+    )
     if entry is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Breadsheet isn't set up.")
         return
@@ -72,12 +92,14 @@ async def websocket_panel_url(hass: HomeAssistant, connection: websocket_api.Act
             if url is None:
                 return
         else:
-            connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR,
-                                  "Breadsheet refused the panel. Try pairing again.")
+            connection.send_error(
+                msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, "Breadsheet refused the panel. Try pairing again."
+            )
             return
     except BreadsheetError:
-        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR,
-                              "Breadsheet can't be reached right now. Try again soon.")
+        connection.send_error(
+            msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, "Breadsheet can't be reached right now. Try again soon."
+        )
         return
     connection.send_result(msg["id"], {"url": url})
 
@@ -86,6 +108,7 @@ async def _try(entry, bake_id, connection, msg) -> str | None:
     try:
         return await entry.runtime_data.client.panel_url(bake_id)
     except BreadsheetError:
-        connection.send_error(msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR,
-                              "Breadsheet can't be reached right now. Try again soon.")
+        connection.send_error(
+            msg["id"], websocket_api.ERR_HOME_ASSISTANT_ERROR, "Breadsheet can't be reached right now. Try again soon."
+        )
         return None

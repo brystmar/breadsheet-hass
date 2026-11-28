@@ -24,15 +24,20 @@ NOT_STARTED = "Not started"
 
 
 def _text(value: str) -> str:
-    return value if len(value) <= MAX_STATE_LENGTH else value[:MAX_STATE_LENGTH - 1] + "…"
+    return value if len(value) <= MAX_STATE_LENGTH else value[: MAX_STATE_LENGTH - 1] + "…"
 
 
 def _step_attributes(step: BakeStep | None) -> dict[str, Any]:
     if step is None:
         return {}
-    return {"position": step.position, "text": step.text, "note": step.note,
-            "scheduled_at": step.scheduled_at.isoformat() if step.scheduled_at else None,
-            "hands_on_seconds": step.hands_on_seconds, "hands_on_estimated": step.hands_on_estimated}
+    return {
+        "position": step.position,
+        "text": step.text,
+        "note": step.note,
+        "scheduled_at": step.scheduled_at.isoformat() if step.scheduled_at else None,
+        "hands_on_seconds": step.hands_on_seconds,
+        "hands_on_estimated": step.hands_on_estimated,
+    }
 
 
 def _current(bake: Bake) -> str:
@@ -74,20 +79,35 @@ class BakeSensorDescription(SensorEntityDescription):
 
 
 SENSORS: tuple[BakeSensorDescription, ...] = (
-    BakeSensorDescription(key="current_step", translation_key="current_step", value_fn=_current,
-                          attributes_fn=_current_attributes),
-    BakeSensorDescription(key="next_step", translation_key="next_step", value_fn=_next,
-                          attributes_fn=lambda bake: _step_attributes(next_step(bake))),
-    BakeSensorDescription(key="next_step_time", translation_key="next_step_time", value_fn=_next_time,
-                          device_class=SensorDeviceClass.TIMESTAMP,
-                          attributes_fn=lambda bake: {"position": s.position} if (s := next_step(bake)) else {}),
-    BakeSensorDescription(key="progress", translation_key="progress", value_fn=_progress,
-                          native_unit_of_measurement=PERCENTAGE, attributes_fn=_progress_attributes),
+    BakeSensorDescription(
+        key="current_step", translation_key="current_step", value_fn=_current, attributes_fn=_current_attributes
+    ),
+    BakeSensorDescription(
+        key="next_step",
+        translation_key="next_step",
+        value_fn=_next,
+        attributes_fn=lambda bake: _step_attributes(next_step(bake)),
+    ),
+    BakeSensorDescription(
+        key="next_step_time",
+        translation_key="next_step_time",
+        value_fn=_next_time,
+        device_class=SensorDeviceClass.TIMESTAMP,
+        attributes_fn=lambda bake: {"position": s.position} if (s := next_step(bake)) else {},
+    ),
+    BakeSensorDescription(
+        key="progress",
+        translation_key="progress",
+        value_fn=_progress,
+        native_unit_of_measurement=PERCENTAGE,
+        attributes_fn=_progress_attributes,
+    ),
 )
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: BreadsheetConfigEntry,
-                            async_add_entities: AddConfigEntryEntitiesCallback) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: BreadsheetConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
     """Add sensors for each bake as it appears. Ended bakes leave with their device (see __init__)."""
     coordinator = entry.runtime_data.coordinator
     known: set[str] = set()

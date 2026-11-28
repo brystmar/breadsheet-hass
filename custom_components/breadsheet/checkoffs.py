@@ -48,8 +48,12 @@ class CheckOff:
     attempts: int = 0
 
     def to_dict(self) -> dict[str, Any]:
-        return {"bake_id": self.bake_id, "position": self.position,
-                "completed_at": self.completed_at.isoformat(), "attempts": self.attempts}
+        return {
+            "bake_id": self.bake_id,
+            "position": self.position,
+            "completed_at": self.completed_at.isoformat(),
+            "attempts": self.attempts,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CheckOff:
@@ -124,6 +128,7 @@ class CheckOffs:
         def retry(_now: datetime) -> None:
             self._unsub_retry = None
             self._entry.async_create_background_task(self._hass, self._send(), "breadsheet check-off retry")
+
         self._unsub_retry = async_call_later(self._hass, delay, retry)
 
     @callback
@@ -142,8 +147,12 @@ class CheckOffs:
             now = dt_util.utcnow()
             for item in list(self._pending):
                 if now - item.completed_at > GIVE_UP_AFTER:
-                    _LOGGER.warning("Giving up on check-off of bake %s step %s from %s",
-                                    item.bake_id, item.position, item.completed_at)
+                    _LOGGER.warning(
+                        "Giving up on check-off of bake %s step %s from %s",
+                        item.bake_id,
+                        item.position,
+                        item.completed_at,
+                    )
                     self._pending.remove(item)
                     continue
                 try:
@@ -154,8 +163,12 @@ class CheckOffs:
                     return
                 except (BreadsheetConnectionError, BreadsheetApiError) as err:
                     if isinstance(err, BreadsheetApiError) and err.status not in RETRYABLE_STATUSES:
-                        _LOGGER.warning("Breadsheet refused the check-off of bake %s step %s: %s",
-                                        item.bake_id, item.position, err.code)
+                        _LOGGER.warning(
+                            "Breadsheet refused the check-off of bake %s step %s: %s",
+                            item.bake_id,
+                            item.position,
+                            err.code,
+                        )
                         self._pending.remove(item)
                         delivered = True  # refresh, so HA shows what breadsheet actually has
                         continue

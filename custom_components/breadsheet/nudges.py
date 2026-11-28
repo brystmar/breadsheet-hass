@@ -42,14 +42,20 @@ def cloud_component(hass: HomeAssistant) -> ModuleType | None:
     if "cloud" not in hass.config.components:
         return None
     from homeassistant.components import cloud  # noqa: PLC0415
+
     return cloud
 
 
 class WebhookNudges:
     """One config entry's webhook: its handler in HA, and its address registered with breadsheet."""
 
-    def __init__(self, hass: HomeAssistant, entry: BreadsheetConfigEntry, client: BreadsheetClient,
-                 coordinator: BreadsheetCoordinator) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: BreadsheetConfigEntry,
+        client: BreadsheetClient,
+        coordinator: BreadsheetCoordinator,
+    ) -> None:
         self._hass = hass
         self._entry = entry
         self._client = client
@@ -65,8 +71,14 @@ class WebhookNudges:
 
     async def async_start(self) -> CALLBACK_TYPE:
         """Listen for nudges and give breadsheet the address; returns the function that stops listening."""
-        webhook.async_register(self._hass, DOMAIN, f"Breadsheet ({self._entry.title})", self._webhook_id,
-                               self._handle_nudge, allowed_methods=("POST",))
+        webhook.async_register(
+            self._hass,
+            DOMAIN,
+            f"Breadsheet ({self._entry.title})",
+            self._webhook_id,
+            self._handle_nudge,
+            allowed_methods=("POST",),
+        )
         self._unsubs.append(lambda: webhook.async_unregister(self._hass, self._webhook_id))
         if (cloud := cloud_component(self._hass)) is not None:
             # Cloud often connects after this integration starts, and cloudhooks can be replaced
@@ -106,8 +118,14 @@ class WebhookNudges:
             except cloud.CloudNotAvailable:
                 return None
         try:
-            base = get_url(self._hass, allow_internal=False, allow_cloud=False, allow_ip=False,
-                           require_ssl=True, require_standard_port=True)
+            base = get_url(
+                self._hass,
+                allow_internal=False,
+                allow_cloud=False,
+                allow_ip=False,
+                require_ssl=True,
+                require_standard_port=True,
+            )
         except NoURLAvailableError:
             return KIND_NONE, None
         return KIND_EXTERNAL, f"{base}{webhook.async_generate_path(self._webhook_id)}"
@@ -133,8 +151,12 @@ class WebhookNudges:
             except BreadsheetApiError as err:
                 if err.code == "webhook_url_invalid":
                     self._refused_url, self.kind = url, KIND_NONE
-                    _LOGGER.warning("Breadsheet can't reach this Home Assistant's %s address, so bake changes "
-                                    "arrive by polling (up to two minutes): %s", kind, err.message)
+                    _LOGGER.warning(
+                        "Breadsheet can't reach this Home Assistant's %s address, so bake changes "
+                        "arrive by polling (up to two minutes): %s",
+                        kind,
+                        err.message,
+                    )
                 elif err.code != "token_invalid":  # the coordinator handles a revoked token
                     _LOGGER.warning("Breadsheet refused the webhook: %s", err.code)
             except BreadsheetError as err:
