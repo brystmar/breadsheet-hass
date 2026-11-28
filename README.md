@@ -135,8 +135,9 @@ nudges. See [breadsheet.com/privacy](https://www.breadsheet.com/privacy).
 <!-- ha-marketplace:exclude-start -->
 ## Development
 
-See [CLAUDE.md](CLAUDE.md) for the design, the test setup, and how to run a throwaway Home Assistant against a
-local breadsheet backend. Releases are tagged `v<version>` with the same version in `manifest.json`; the release
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the test setup, how to run a throwaway Home
+Assistant against a local breadsheet backend, and how pull requests work. Report security problems privately, as
+described in [SECURITY.md](SECURITY.md). Releases are tagged `v<version>` with the same version in `manifest.json`; the release
 workflow attaches `breadsheet.zip`, which the Marketplace installs.
 <!-- ha-marketplace:exclude-end -->
 

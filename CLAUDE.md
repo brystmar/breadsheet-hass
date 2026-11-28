@@ -1,5 +1,7 @@
 # breadsheet-hass — Claude Context
 
+For anyone working on this repo, and their AI assistant. How to contribute: `CONTRIBUTING.md`.
+
 ## Project Purpose
 A Home Assistant custom integration for breadsheet.com, a recipe scheduling tool for
 multi-day bakes like sourdough. It pulls a user's active Fancy bakes from the breadsheet
@@ -21,7 +23,7 @@ HA 2026.11). This is a custom integration, not an add-on.
 The source of truth is `../breadsheet/docs/second-rise.md`, in the sibling
 checkout. Read it before planning or executing any work in this repo; the sections on
 the HA integration, resilience, API v2, and AI agents matter most here. Never copy it
-into this repo; if it needs changes, say so and stop.
+into this repo. Don't change it as part of other work: propose spec changes in an issue.
 
 ## Current Status
 - breadsheet-hass#1: the scaffold, Marketplace metadata (`hacs.json`, `brand/`), release packaging, and the
@@ -76,7 +78,8 @@ into this repo; if it needs changes, say so and stop.
   token in its fragment, and shows it in a full-height frame; `/breadsheet/<bake id>` opens that bake. Tests
   need `home-assistant-frontend` (in `requirements_test.txt`).
 - breadsheet-hass#8: `README.md` (install, pairing, the blueprint import link, Live Activities requirements,
-  privacy) and `docs/releasing.md` (tagging, the release asset, the `hacs/default` submission). No release yet.
+  privacy) and `docs/releasing.md` (tagging, the release asset, the `hacs/default` submission). Released through the
+  Marketplace since v0.1.0.
 - Config entries are keyed on the breadsheet user id, which `POST /api/v2/devices` returns as `user`. The title
   is the username.
 - Work starts in Second Rise milestone M3 (backlog items 21 through 28, plus agent tools
@@ -87,9 +90,7 @@ into this repo; if it needs changes, say so and stop.
 - Read this file and the spec before starting any task.
 - Look up current versions (HA Core, its required Python version, test tooling,
   Marketplace requirements) rather than assuming them. HA's developer APIs change often.
-- Show a plan before changing anything.
-- Never commit or push without explicit instruction.
-- Test against a non-production HA instance only, never the household's production HA.
+- Test against a throwaway Home Assistant only, never one that runs a real home.
 - This repo is public. Keep personal infrastructure details (hostnames, IPs, tokens) out
   of code, docs, tests, and fixtures.
 
@@ -222,28 +223,19 @@ uv venv --python 3.14 .venv && uv pip install --python .venv/bin/python -r requi
 ```
 - `pytest-homeassistant-custom-component` trails HA releases; check which `homeassistant` it pins.
 - hassfest locally: `docker run --rm --platform linux/amd64 -v "$PWD":/github/workspace ghcr.io/home-assistant/hassfest`.
-- **Test Home Assistants** (breadsheet-hass#21; never the household HA): the Compose stack in `dev/compose.yaml`,
-  both on the same pinned HA image. Their config, logins and pairings live in git-ignored folders at the repo root,
-  so recreating a container loses nothing. Optional `TZ` (log times only) goes in the git-ignored `dev/.env`.
+- **Test Home Assistant**: `ha-dev` in `dev/compose.yaml` (http://localhost:8123) mounts this checkout's
+  `custom_components/breadsheet` read-only and pairs with a breadsheet API running on this machine
+  (`BREADSHEET_API_URL=http://host.docker.internal:5050`). Its config lives in the git-ignored `.ha-config/`, so
+  recreating the container loses nothing. Optional `TZ` (log times only) goes in the git-ignored `dev/.env`.
+  First run and Linux notes: `CONTRIBUTING.md`.
   ```bash
   docker compose -f dev/compose.yaml up -d            # start ha-dev, or apply compose changes
-  docker compose -f dev/compose.yaml --profile release up -d   # ha-release too (it's in the release profile)
   docker compose -f dev/compose.yaml restart ha-dev   # after changing custom_components/breadsheet
   ```
-  - **`ha-dev`** (`breadsheet-hass-dev`, http://localhost:8123): this checkout's `custom_components/breadsheet`,
-    mounted read-only, against the local backend (`BREADSHEET_API_URL=http://host.docker.internal:5050`, Neon
-    `dev`). Config in `.ha-config/`; its login is in `.ha-config/dev-credentials.txt`.
-  - **`ha-release`** (`breadsheet-hass-release`, http://localhost:8124): Breadsheet installed from the Marketplace
-    like a new user's, paired with production. For fresh installs, upgrades, re-pairing, and the Android emulators.
-    Config in `.ha-config-release/`. It has no external URL, so breadsheet can't nudge it (it polls); webhook
-    nudges get tested on an internet-reachable HA.
+  - `ha-release`, in the `release` profile, is the maintainer's: Breadsheet installed from the Marketplace, for
+    release testing.
   - To upgrade HA, bump the image tag in `dev/compose.yaml`, then `docker compose -f dev/compose.yaml pull` and
     `up -d`. Keep it at or above `hacs.json`'s `homeassistant`.
-- **Android emulators** (Android Studio's Device Manager on the developer's Mac; Docker can't run them on Apple
-  Silicon): `breadsheet-android16` and `breadsheet-android15`, on Google Play arm64 images so pushes arrive through
-  Firebase. Each has the companion app's `app-full-release.apk` (from `home-assistant/android` releases,
-  installed with `adb install -r`) signed in to `ha-release` at `http://10.0.2.2:8124`, the emulator's address
-  for the host. They only run while the Mac is awake. The test plan is in breadsheet-hass#7's comments.
 - `BREADSHEET_API_URL` is the only way to pair against a non-production backend. It's read when pairing and
   saved in the config entry.
 
