@@ -6,7 +6,6 @@ branch on error `code`, never on `message`, and ignore response fields this clie
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -222,5 +221,5 @@ class BreadsheetClient:
                     error = BreadsheetAuthError if code == "token_invalid" else BreadsheetApiError
                     raise error(response.status, code, message, retry_after=_retry_after(response))
                 return _Response(response.status, response.headers, body)
-        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+        except (TimeoutError, aiohttp.ClientError) as err:
             raise BreadsheetConnectionError(f"Couldn't reach breadsheet: {err.__class__.__name__}") from err
