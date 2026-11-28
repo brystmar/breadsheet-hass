@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import probatio
-
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv

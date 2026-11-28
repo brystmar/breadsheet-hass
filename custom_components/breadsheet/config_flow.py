@@ -6,21 +6,31 @@ minutes) for a device token at `POST /api/v2/devices` and stores only the token.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import logging
 import os
+from collections.abc import Mapping
 from typing import Any
 
 import probatio
-
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_TOKEN
 from homeassistant.core import callback
 
 from . import async_create_client
 from .api import BreadsheetApiError, BreadsheetConnectionError, BreadsheetError, Pairing
-from .const import (CONF_API_URL, CONF_CONNECTION_ID, CONF_LEAD_MINUTES, CONF_PAIRING_CODE, DEFAULT_API_URL,
-                    DEFAULT_LEAD_MINUTES, DOMAIN, ENV_API_URL, LABEL_MAX_LENGTH, MAX_LEAD_MINUTES, PROFILE_URL)
+from .const import (
+    CONF_API_URL,
+    CONF_CONNECTION_ID,
+    CONF_LEAD_MINUTES,
+    CONF_PAIRING_CODE,
+    DEFAULT_API_URL,
+    DEFAULT_LEAD_MINUTES,
+    DOMAIN,
+    ENV_API_URL,
+    LABEL_MAX_LENGTH,
+    MAX_LEAD_MINUTES,
+    PROFILE_URL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 

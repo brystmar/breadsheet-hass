@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import probatio
-
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant, callback

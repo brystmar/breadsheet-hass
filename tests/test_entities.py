@@ -3,17 +3,17 @@
 from datetime import timedelta
 
 import aiohttp
-from freezegun.api import FrozenDateTimeFactory
 import pytest
-
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
-
-from custom_components.breadsheet.const import DOMAIN
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.breadsheet.const import DOMAIN
 
 from .conftest import BAKE_ID, OTHER_BAKE_ID, bake_json, mock_bakes, step_json
 
@@ -161,6 +161,7 @@ class TestSensors:
     async def test_no_link_to_production_from_a_dev_backend(
             self, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
         from homeassistant.const import CONF_TOKEN
+
         from custom_components.breadsheet.const import CONF_API_URL
         entry = MockConfigEntry(domain=DOMAIN, title="baker", unique_id="dev-user",
                                 data={CONF_API_URL: "http://localhost:5050", CONF_TOKEN: "t"})

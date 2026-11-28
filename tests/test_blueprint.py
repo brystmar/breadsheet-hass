@@ -1,19 +1,18 @@
 """Tests for the bake notification blueprint, run as a real automation."""
 
+import shutil
 from datetime import timedelta
 from pathlib import Path
-import shutil
 from typing import Any
 
 import pytest
-
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import entity_sources
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
-
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
 BLUEPRINT = Path(__file__).parent.parent / "blueprints/automation/breadsheet/bake_notifications.yaml"

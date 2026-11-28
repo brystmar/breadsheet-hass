@@ -15,9 +15,9 @@ announced, so an unchanged bake doesn't restart the iPhone's progress bar.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import datetime, timedelta
-import logging
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback

@@ -4,11 +4,10 @@ from collections.abc import Generator
 from unittest.mock import patch
 
 import pytest
-
 from homeassistant.const import CONF_TOKEN
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.breadsheet.const import CONF_API_URL, CONF_CONNECTION_ID, DEFAULT_API_URL, DOMAIN
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 DEVICES_URL = f"{DEFAULT_API_URL}/api/v2/devices"
 BAKES_URL = f"{DEFAULT_API_URL}/api/v2/bakes?status=active&alert=fancy"

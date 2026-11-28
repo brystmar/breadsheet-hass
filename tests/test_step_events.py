@@ -2,16 +2,13 @@
 
 from datetime import timedelta
 
-from freezegun.api import FrozenDateTimeFactory
 import pytest
-
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import Event, HomeAssistant
-
-from custom_components.breadsheet.const import (CONF_LEAD_MINUTES, EVENT_STEP_DUE, EVENT_STEP_LATE,
-                                                EVENT_STEP_UPCOMING)
-from pytest_homeassistant_custom_component.common import (MockConfigEntry, async_capture_events,
-                                                          async_fire_time_changed)
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.breadsheet.const import CONF_LEAD_MINUTES, EVENT_STEP_DUE, EVENT_STEP_LATE, EVENT_STEP_UPCOMING
 
 from .conftest import BAKE_ID, OTHER_BAKE_ID, bake_json, mock_bakes, step_json
 
@@ -294,8 +291,8 @@ async def test_progress_fires_every_minute_for_active_bakes(
         hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_config_entry: MockConfigEntry,
         frozen: FrozenDateTimeFactory) -> None:
     from custom_components.breadsheet.const import EVENT_BAKE_PROGRESS
-    from custom_components.breadsheet.step_events import bake_changed_data
     from custom_components.breadsheet.models import Bake
+    from custom_components.breadsheet.step_events import bake_changed_data
     progress = async_capture_events(hass, EVENT_BAKE_PROGRESS)
     mock_bakes(aioclient_mock, [under_way()], interval=60)
     await set_up(hass, mock_config_entry)

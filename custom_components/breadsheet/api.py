@@ -7,11 +7,11 @@ branch on error `code`, never on `message`, and ignore response fields this clie
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from http import HTTPStatus
-import logging
 from typing import Any
 from urllib.parse import quote
 
