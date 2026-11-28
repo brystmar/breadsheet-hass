@@ -1,6 +1,6 @@
 """Tests for breadsheet.complete_step: local re-projection, delivery, the retry queue, and restarts."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from typing import Any
 
@@ -85,7 +85,7 @@ def queued(hass_storage: dict[str, Any], entry: MockConfigEntry) -> list[dict]:
 class TestReprojection:
     def test_later_steps_follow_the_check_off(self) -> None:
         bake = Bake.from_api(under_way())
-        early = datetime(2026, 11, 9, 18, 50, tzinfo=timezone.utc)
+        early = datetime(2026, 11, 9, 18, 50, tzinfo=UTC)
         moved = with_check_off(bake, 2, early)
         assert moved.steps[1].completed_at == early
         assert moved.steps[2].scheduled_at == early + timedelta(hours=7)
@@ -97,14 +97,14 @@ class TestReprojection:
         raw = under_way()
         raw["steps"].insert(2, step_json(3, None, 600, skipped=True))
         raw["steps"][3]["position"] = 4
-        moved = with_check_off(Bake.from_api(raw), 2, datetime(2026, 11, 9, 19, 0, tzinfo=timezone.utc))
+        moved = with_check_off(Bake.from_api(raw), 2, datetime(2026, 11, 9, 19, 0, tzinfo=UTC))
         assert moved.steps[2].scheduled_at is None
-        assert moved.steps[3].scheduled_at == datetime(2026, 11, 10, 2, 0, tzinfo=timezone.utc)
+        assert moved.steps[3].scheduled_at == datetime(2026, 11, 10, 2, 0, tzinfo=UTC)
 
     def test_a_step_already_done_is_unchanged(self) -> None:
         bake = Bake.from_api(under_way())
-        assert with_check_off(bake, 1, datetime(2026, 11, 9, 19, 0, tzinfo=timezone.utc)) is bake
-        assert with_check_off(bake, 9, datetime(2026, 11, 9, 19, 0, tzinfo=timezone.utc)) is bake
+        assert with_check_off(bake, 1, datetime(2026, 11, 9, 19, 0, tzinfo=UTC)) is bake
+        assert with_check_off(bake, 9, datetime(2026, 11, 9, 19, 0, tzinfo=UTC)) is bake
 
 
 class TestCompleteStep:
