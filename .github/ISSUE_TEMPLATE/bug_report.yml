@@ -1,0 +1,47 @@
+name: Bug report
+description: Something doesn't work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. Found a security problem? Please don't file it here: report it privately (see SECURITY.md).
+        Never paste keys, tokens, sign-in links or webhook addresses into an issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Breadsheet integration version (Settings → Devices & services → Breadsheet), and Home Assistant's version.
+      placeholder: Breadsheet 0.1.2, Home Assistant 2026.11.1
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone, if it's about notifications or the lock-screen card
+      description: For example "Pixel 9, Android 16, companion app 2026.11.1". Leave out your device's name.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from Settings → System → Logs, filtered to "breadsheet". Remove anything private first.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots, error messages, or how often it happens.
