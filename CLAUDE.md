@@ -226,7 +226,8 @@ uv venv --python 3.14 .venv && uv pip install --python .venv/bin/python -r requi
   both on the same pinned HA image. Their config, logins and pairings live in git-ignored folders at the repo root,
   so recreating a container loses nothing. Optional `TZ` (log times only) goes in the git-ignored `dev/.env`.
   ```bash
-  docker compose -f dev/compose.yaml up -d            # start both, or apply compose changes
+  docker compose -f dev/compose.yaml up -d            # start ha-dev, or apply compose changes
+  docker compose -f dev/compose.yaml --profile release up -d   # ha-release too (it's in the release profile)
   docker compose -f dev/compose.yaml restart ha-dev   # after changing custom_components/breadsheet
   ```
   - **`ha-dev`** (`breadsheet-hass-dev`, http://localhost:8123): this checkout's `custom_components/breadsheet`,
