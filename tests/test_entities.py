@@ -1,7 +1,6 @@
 """Tests for the bake devices, sensors, and the calendar."""
 
 from datetime import timedelta
-from http import HTTPStatus
 
 import aiohttp
 from freezegun.api import FrozenDateTimeFactory
