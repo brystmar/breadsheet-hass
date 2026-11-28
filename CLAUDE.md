@@ -247,6 +247,9 @@ uv venv --python 3.14 .venv && uv pip install --python .venv/bin/python -r requi
   saved in the config entry.
 
 ## Coding Conventions
+- Ruff lints and formats (`[tool.ruff]` in `pyproject.toml`: line length 120, double quotes, sorted imports). Run
+  `.venv/bin/ruff check --fix . && .venv/bin/ruff format .` before committing; CI fails on either. Reformat-only
+  commits go in `.git-blame-ignore-revs`.
 - Async only. Never block the event loop; no `requests`, no synchronous I/O.
 - Use HA's shared `aiohttp` client session, not a new one.
 - Config entries only; no YAML configuration for the integration.
