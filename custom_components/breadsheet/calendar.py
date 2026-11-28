@@ -22,8 +22,9 @@ PARALLEL_UPDATES = 0
 MIN_EVENT_LENGTH = timedelta(minutes=1)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: BreadsheetConfigEntry,
-                            async_add_entities: AddConfigEntryEntitiesCallback) -> None:
+async def async_setup_entry(
+    hass: HomeAssistant, entry: BreadsheetConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
+) -> None:
     async_add_entities([BakesCalendar(entry.runtime_data.coordinator)])
 
 
@@ -44,21 +45,28 @@ class BakesCalendar(BreadsheetEntity, CalendarEntity):
         if state is None:
             return False
         bakes = list(state.bakes.values())
-        return not bakes or self.coordinator.last_update_success or any(
-            self.coordinator.bake_available(bake) for bake in bakes)
+        return (
+            not bakes
+            or self.coordinator.last_update_success
+            or any(self.coordinator.bake_available(bake) for bake in bakes)
+        )
 
     def _events(self) -> list[CalendarEvent]:
         state = self.coordinator.data
         events = []
-        for bake in (state.bakes.values() if state else []):
+        for bake in state.bakes.values() if state else []:
             for step in bake.steps:
                 if step.skipped or step.scheduled_at is None:
                     continue
-                events.append(CalendarEvent(
-                    start=step.scheduled_at,
-                    end=step.scheduled_at + max(timedelta(seconds=step.hands_on_seconds), MIN_EVENT_LENGTH),
-                    summary=f"{bake.name} · {step.text}", description=step.note,
-                    uid=f"{bake.id}-{step.position}"))
+                events.append(
+                    CalendarEvent(
+                        start=step.scheduled_at,
+                        end=step.scheduled_at + max(timedelta(seconds=step.hands_on_seconds), MIN_EVENT_LENGTH),
+                        summary=f"{bake.name} · {step.text}",
+                        description=step.note,
+                        uid=f"{bake.id}-{step.position}",
+                    )
+                )
         return sorted(events, key=lambda event: (event.start_datetime_local, event.uid or ""))
 
     @property
@@ -67,10 +75,14 @@ class BakesCalendar(BreadsheetEntity, CalendarEntity):
         now = dt_util.utcnow()
         return next((event for event in self._events() if event.end_datetime_local > now), None)
 
-    async def async_get_events(self, hass: HomeAssistant, start_date: datetime,
-                               end_date: datetime) -> list[CalendarEvent]:
-        return [event for event in self._events()
-                if event.start_datetime_local < end_date and event.end_datetime_local > start_date]
+    async def async_get_events(
+        self, hass: HomeAssistant, start_date: datetime, end_date: datetime
+    ) -> list[CalendarEvent]:
+        return [
+            event
+            for event in self._events()
+            if event.start_datetime_local < end_date and event.end_datetime_local > start_date
+        ]
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

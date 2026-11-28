@@ -15,9 +15,9 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
-import logging
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -57,10 +57,12 @@ class BreadsheetCoordinator(DataUpdateCoordinator[BreadsheetState]):
 
     config_entry: BreadsheetConfigEntry
 
-    def __init__(self, hass: HomeAssistant, entry: BreadsheetConfigEntry, client: BreadsheetClient,
-                 checkoffs: CheckOffs) -> None:
-        super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN,
-                         update_interval=timedelta(seconds=IDLE_INTERVAL))
+    def __init__(
+        self, hass: HomeAssistant, entry: BreadsheetConfigEntry, client: BreadsheetClient, checkoffs: CheckOffs
+    ) -> None:
+        super().__init__(
+            hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=timedelta(seconds=IDLE_INTERVAL)
+        )
         self.client = client
         # Check-offs not yet delivered are applied to every set of bakes, so polls can't undo them
         self.checkoffs = checkoffs
@@ -86,8 +88,9 @@ class BreadsheetCoordinator(DataUpdateCoordinator[BreadsheetState]):
         if not saved:
             return
         try:
-            self._saved = BreadsheetState(bakes=parse_bakes(saved["bakes"]),
-                                          last_synced=dt_util.parse_datetime(saved.get("last_synced") or ""))
+            self._saved = BreadsheetState(
+                bakes=parse_bakes(saved["bakes"]), last_synced=dt_util.parse_datetime(saved.get("last_synced") or "")
+            )
             self.restored_bakes = self._saved.bakes
             self._etag = saved.get("etag")
         except (KeyError, TypeError, ValueError) as err:
@@ -108,9 +111,12 @@ class BreadsheetCoordinator(DataUpdateCoordinator[BreadsheetState]):
                 state = replace(self._saved, bakes=self.checkoffs.apply(self._saved.bakes))
                 self._watch_for_stale_bakes(state)
                 return state
-            raise UpdateFailed(translation_domain=DOMAIN, translation_key="update_failed",
-                               translation_placeholders={"error": str(err)},
-                               retry_after=getattr(err, "retry_after", None)) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(err)},
+                retry_after=getattr(err, "retry_after", None),
+            ) from err
 
         if result.bakes is None:  # 304: nothing changed
             bakes = previous.bakes if previous else {}
@@ -118,8 +124,11 @@ class BreadsheetCoordinator(DataUpdateCoordinator[BreadsheetState]):
             try:
                 bakes = parse_bakes(result.bakes)
             except ValueError as err:
-                raise UpdateFailed(translation_domain=DOMAIN, translation_key="update_failed",
-                                   translation_placeholders={"error": str(err)}) from err
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="update_failed",
+                    translation_placeholders={"error": str(err)},
+                ) from err
 
         state = BreadsheetState(bakes=self.checkoffs.apply(bakes), last_synced=dt_util.utcnow())
         self._etag = result.etag
@@ -127,8 +136,9 @@ class BreadsheetCoordinator(DataUpdateCoordinator[BreadsheetState]):
         if result.bakes is not None:
             if previous is not None:
                 self._fire_ended(previous.bakes, bakes)
-            await self._store.async_save({"etag": self._etag, "last_synced": state.last_synced.isoformat(),
-                                          "bakes": result.bakes})
+            await self._store.async_save(
+                {"etag": self._etag, "last_synced": state.last_synced.isoformat(), "bakes": result.bakes}
+            )
         self._saved = None
         self._synced = True
         self._watch_for_stale_bakes(state)
@@ -157,7 +167,8 @@ class BreadsheetCoordinator(DataUpdateCoordinator[BreadsheetState]):
         ends = [bake.projected_end for bake in state.bakes.values() if bake.projected_end >= now]
         if ends:
             self._unsub_stale = async_track_point_in_utc_time(
-                self.hass, self._bake_went_stale, min(ends) + timedelta(seconds=1))
+                self.hass, self._bake_went_stale, min(ends) + timedelta(seconds=1)
+            )
 
     @callback
     def _bake_went_stale(self, _now: datetime) -> None:
@@ -183,8 +194,7 @@ class BreadsheetCoordinator(DataUpdateCoordinator[BreadsheetState]):
         """
         for bake_id in before.keys() - after.keys():
             _LOGGER.debug("Bake %s ended", bake_id)
-            self.hass.bus.async_fire(EVENT_BAKE_ENDED, {"bake_id": bake_id,
-                                                        "steps_total": len(before[bake_id].steps)})
+            self.hass.bus.async_fire(EVENT_BAKE_ENDED, {"bake_id": bake_id, "steps_total": len(before[bake_id].steps)})
 
 
 def storage_key(entry_id: str) -> str:

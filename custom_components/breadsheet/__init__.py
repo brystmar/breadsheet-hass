@@ -9,7 +9,8 @@ from homeassistant.components import frontend, webhook
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_TOKEN, Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
@@ -44,8 +45,9 @@ type BreadsheetConfigEntry = ConfigEntry[BreadsheetData]
 async def async_create_client(hass: HomeAssistant, api_url: str, token: str | None = None) -> BreadsheetClient:
     """A client on HA's shared aiohttp session, identifying this integration's version."""
     integration = await async_get_integration(hass, DOMAIN)
-    return BreadsheetClient(async_get_clientsession(hass), api_url, token,
-                            user_agent=f"breadsheet-hass/{integration.version}")
+    return BreadsheetClient(
+        async_get_clientsession(hass), api_url, token, user_agent=f"breadsheet-hass/{integration.version}"
+    )
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -94,6 +96,7 @@ def _remove_ended_bake_devices(hass: HomeAssistant, entry: BreadsheetConfigEntry
             bake_ids = {identifier for domain, identifier in device.identifiers if domain == DOMAIN}
             if device.model == "Bake" and not bake_ids & state.bakes.keys():
                 registry.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
+
     return remove
 
 

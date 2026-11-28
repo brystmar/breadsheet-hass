@@ -6,21 +6,31 @@ minutes) for a device token at `POST /api/v2/devices` and stores only the token.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import logging
 import os
+from collections.abc import Mapping
 from typing import Any
 
 import probatio
-
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_TOKEN
 from homeassistant.core import callback
 
 from . import async_create_client
 from .api import BreadsheetApiError, BreadsheetConnectionError, BreadsheetError, Pairing
-from .const import (CONF_API_URL, CONF_CONNECTION_ID, CONF_LEAD_MINUTES, CONF_PAIRING_CODE, DEFAULT_API_URL,
-                    DEFAULT_LEAD_MINUTES, DOMAIN, ENV_API_URL, LABEL_MAX_LENGTH, MAX_LEAD_MINUTES, PROFILE_URL)
+from .const import (
+    CONF_API_URL,
+    CONF_CONNECTION_ID,
+    CONF_LEAD_MINUTES,
+    CONF_PAIRING_CODE,
+    DEFAULT_API_URL,
+    DEFAULT_LEAD_MINUTES,
+    DOMAIN,
+    ENV_API_URL,
+    LABEL_MAX_LENGTH,
+    MAX_LEAD_MINUTES,
+    PROFILE_URL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,8 +60,12 @@ class BreadsheetConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured(description_placeholders={"profile_url": PROFILE_URL})
                 return self.async_create_entry(title=pairing.username, data=self._entry_data(api_url, pairing))
 
-        return self.async_show_form(step_id="user", data_schema=PAIRING_SCHEMA, errors=errors,
-                                    description_placeholders={"profile_url": PROFILE_URL})
+        return self.async_show_form(
+            step_id="user",
+            data_schema=PAIRING_SCHEMA,
+            errors=errors,
+            description_placeholders={"profile_url": PROFILE_URL},
+        )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         """The device token stopped working (revoked on breadsheet.com): pair again."""
@@ -66,15 +80,21 @@ class BreadsheetConfigFlow(ConfigFlow, domain=DOMAIN):
             pairing = await self._pair(api_url, user_input[CONF_PAIRING_CODE], errors)
             if pairing is not None:
                 await self.async_set_unique_id(pairing.user_id)
-                self._abort_if_unique_id_mismatch(reason="wrong_account",
-                                                  description_placeholders={"username": entry.title,
-                                                                            "profile_url": PROFILE_URL})
+                self._abort_if_unique_id_mismatch(
+                    reason="wrong_account",
+                    description_placeholders={"username": entry.title, "profile_url": PROFILE_URL},
+                )
                 # data_updates, not data: the entry keeps its webhook id
-                return self.async_update_reload_and_abort(entry, title=pairing.username,
-                                                          data_updates=self._entry_data(api_url, pairing))
+                return self.async_update_reload_and_abort(
+                    entry, title=pairing.username, data_updates=self._entry_data(api_url, pairing)
+                )
 
-        return self.async_show_form(step_id="reauth_confirm", data_schema=PAIRING_SCHEMA, errors=errors,
-                                    description_placeholders={"username": entry.title, "profile_url": PROFILE_URL})
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=PAIRING_SCHEMA,
+            errors=errors,
+            description_placeholders={"username": entry.title, "profile_url": PROFILE_URL},
+        )
 
     @staticmethod
     def _api_url() -> str:
@@ -119,6 +139,11 @@ class BreadsheetOptionsFlow(OptionsFlowWithReload):
         if user_input is not None:
             return self.async_create_entry(data=user_input)
         current = self.config_entry.options.get(CONF_LEAD_MINUTES, DEFAULT_LEAD_MINUTES)
-        schema = probatio.Schema({probatio.Required(CONF_LEAD_MINUTES, default=current): probatio.All(
-            probatio.Coerce(int), probatio.Range(min=0, max=MAX_LEAD_MINUTES))})
+        schema = probatio.Schema(
+            {
+                probatio.Required(CONF_LEAD_MINUTES, default=current): probatio.All(
+                    probatio.Coerce(int), probatio.Range(min=0, max=MAX_LEAD_MINUTES)
+                )
+            }
+        )
         return self.async_show_form(step_id="init", data_schema=schema)

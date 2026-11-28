@@ -15,9 +15,9 @@ announced, so an unchanged bake doesn't restart the iPhone's progress bar.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import datetime, timedelta
-import logging
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -95,7 +95,8 @@ class StepEvents:
         # The last breadsheet_bake_changed data, by bake. Starts from what the last run saved, so a restart alone
         # doesn't re-announce unchanged bakes (each announcement restarts the iPhone's progress bar)
         self._cards: dict[str, dict[str, Any]] = {
-            bake.id: bake_changed_data(bake) for bake in coordinator.restored_bakes.values()}
+            bake.id: bake_changed_data(bake) for bake in coordinator.restored_bakes.values()
+        }
 
     @callback
     def async_start(self) -> Callable[[], None]:
@@ -108,6 +109,7 @@ class StepEvents:
             remove_listener()
             stop_progress()
             self._cancel()
+
         return stop
 
     def _cancel(self) -> None:
@@ -178,6 +180,7 @@ class StepEvents:
         def handle(_now: datetime) -> None:
             for key in keys:
                 self._fire(key)
+
         return handle
 
     @callback

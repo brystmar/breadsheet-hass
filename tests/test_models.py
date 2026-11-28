@@ -27,16 +27,19 @@ def test_unknown_fields_are_ignored() -> None:
     assert list(parse_bakes([raw])) == [BAKE_ID]
 
 
-@pytest.mark.parametrize(("change", "where"), [
-    (lambda b: b.update(projected_end="tomorrow"), "projected_end"),
-    (lambda b: b.update(projected_end="2026-11-10T02:00:00"), "no UTC offset"),
-    (lambda b: b.update(name=None), "name"),
-    (lambda b: b.update(steps=[]), "steps"),
-    (lambda b: b["steps"][0].update(wait_chosen="3600"), "wait_chosen"),
-    (lambda b: b["steps"][0].update(position=True), "position"),
-    (lambda b: b["steps"][0].pop("hands_on"), "hands_on"),
-    (lambda b: b.update(id=""), "no id"),
-])
+@pytest.mark.parametrize(
+    ("change", "where"),
+    [
+        (lambda b: b.update(projected_end="tomorrow"), "projected_end"),
+        (lambda b: b.update(projected_end="2026-11-10T02:00:00"), "no UTC offset"),
+        (lambda b: b.update(name=None), "name"),
+        (lambda b: b.update(steps=[]), "steps"),
+        (lambda b: b["steps"][0].update(wait_chosen="3600"), "wait_chosen"),
+        (lambda b: b["steps"][0].update(position=True), "position"),
+        (lambda b: b["steps"][0].pop("hands_on"), "hands_on"),
+        (lambda b: b.update(id=""), "no id"),
+    ],
+)
 def test_malformed_bakes_are_refused(change, where: str) -> None:
     raw = bake_json()
     change(raw)
