@@ -26,6 +26,8 @@ the HA integration, resilience, API v2, and AI agents matter most here. Never co
 into this repo. Don't change it as part of other work: propose spec changes in an issue.
 
 ## Current Status
+M3 is released (v0.1.2, 2026-11-17). Next is M4: the Breadsheet LLM API (breadsheet-hass#9), then end-to-end agent
+tests (breadsheet-hass#10). What each shipped issue built, and what to know before changing it:
 - breadsheet-hass#1: the scaffold, Marketplace metadata (`hacs.json`, `brand/`), release packaging, and the
   pairing config flow with reauth and diagnostics.
 - breadsheet-hass#2: `coordinator.py` polls active Fancy bakes with ETags at breadsheet's suggested interval
@@ -53,7 +55,7 @@ into this repo. Don't change it as part of other work: propose spec changes in a
   (upcoming and late can each be turned off), one notification per step via `tag`, with a Done button whose action
   id is `BREADSHEET_DONE|<bake id>|<position>`; the blueprint's `mobile_app_notification_action` trigger calls
   `breadsheet.complete_step`. Mode `queued` with a 1.5 s pause spaces same-minute steps. Users import it from its
-  GitHub URL (the Marketplace zip holds only `custom_components/breadsheet`); the README link comes with #8.
+  GitHub URL (the Marketplace zip holds only `custom_components/breadsheet`), linked from the README.
   `tests/test_blueprint.py` runs it as a real automation.
 - breadsheet-hass#7: the blueprint's `live_activities` input (on by default since 2026-11-10) keeps one card per bake (tag
   `breadsheet_<bake id>`, `live_update: true`) counting down to the next step. It moves on with the integration's
@@ -82,9 +84,8 @@ into this repo. Don't change it as part of other work: propose spec changes in a
   Marketplace since v0.1.0.
 - Config entries are keyed on the breadsheet user id, which `POST /api/v2/devices` returns as `user`. The title
   is the username.
-- Work starts in Second Rise milestone M3 (backlog items 21 through 28, plus agent tools
-  in M4, items 33 and 35). The backend endpoints this integration needs ship in M2 and
-  M3 of the `breadsheet` repo; don't build against endpoints that aren't in the spec.
+- Don't build against backend endpoints that aren't in the spec and shipped. M4 needs breadsheet#45 (schedule
+  preview) and breadsheet#50 (recipe import) first.
 
 ## Working Rules
 - Read this file and the spec before starting any task.
@@ -104,8 +105,7 @@ into this repo. Don't change it as part of other work: propose spec changes in a
 | Distribution | Home Assistant Marketplace, installed from tagged GitHub release assets |
 | IDE | PyCharm Professional |
 
-## Planned Repo Structure
-Confirm against current HA and Marketplace docs during item 21.
+## Repo Structure
 
 ```
 breadsheet-hass/
@@ -114,19 +114,27 @@ breadsheet-hass/
 │   ├── manifest.json      # Domain, version, requirements, iot_class (cloud_polling)
 │   ├── config_flow.py     # Pairing-code config flow
 │   ├── api.py             # Thin async client for /api/v2
+│   ├── models.py          # Bakes and steps parsed from the API
 │   ├── coordinator.py     # Adaptive polling DataUpdateCoordinator
+│   ├── steps.py           # Current and next step, progress, local re-projection
+│   ├── step_events.py     # Timed step and bake events
+│   ├── checkoffs.py       # Stored queue of check-offs, retried until delivered
+│   ├── nudges.py          # "Poll now" webhook from breadsheet
+│   ├── entity.py          # Base entities: account device and per-bake devices
 │   ├── calendar.py        # One calendar event per bake step
 │   ├── sensor.py          # Per-bake current step, next step, next time, progress
-│   ├── services.yaml      # breadsheet.complete_step
+│   ├── services.py, services.yaml  # breadsheet.complete_step
 │   ├── panel.py           # Sidebar panel at /breadsheet with panel tokens
-│   ├── llm_api.py         # M4: Breadsheet LLM API and its tools
+│   ├── frontend/          # breadsheet-panel.js, the panel's script
+│   ├── llm_api.py         # Planned for M4: Breadsheet LLM API and its tools
 │   ├── diagnostics.py     # Redacted diagnostics
 │   ├── brand/             # icon.png and icon@2x.png (Marketplace and HA's brands proxy)
 │   └── translations/en.json  # UI strings (custom integrations don't use strings.json)
 ├── blueprints/automation/breadsheet/
 │   └── bake_notifications.yaml
+├── dev/compose.yaml       # Test Home Assistants
 ├── tests/
-└── docs/
+└── docs/releasing.md
 ```
 
 ## How the Integration Works
@@ -214,7 +222,7 @@ option, not a blueprint input.
 - Keep `manifest.json`'s version in sync with the release tag.
 - New community repos are submitted through the `hacs/default` repository. Check the
   Marketplace contributor docs (contributors.home-assistant.io/marketplace) for current
-  manifest requirements before the first release.
+  manifest requirements before submitting.
 
 ## Development
 ```bash
