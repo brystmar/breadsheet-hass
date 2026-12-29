@@ -1,6 +1,6 @@
 """Tests for parsing breadsheet's bake objects."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -14,8 +14,8 @@ def test_a_real_bake_parses() -> None:
     raw["steps"][0] = step_json(1, "2026-11-09T18:00:00+00:00", 3600, completed_at="2026-11-09T18:02:00-08:00")
     raw["steps"][1] = step_json(2, None, 25200, skipped=True)
     bake = Bake.from_api(raw)
-    assert bake.projected_end == datetime(2026, 11, 10, 2, tzinfo=timezone.utc)
-    assert bake.steps[0].completed_at == datetime(2026, 11, 10, 2, 2, tzinfo=timezone.utc)  # stored in UTC
+    assert bake.projected_end == datetime(2026, 11, 10, 2, tzinfo=UTC)
+    assert bake.steps[0].completed_at == datetime(2026, 11, 10, 2, 2, tzinfo=UTC)  # stored in UTC
     assert [step.done for step in bake.steps] == [True, True, False]
     assert bake.steps[1].scheduled_at is None
 

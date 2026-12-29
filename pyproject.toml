@@ -10,6 +10,6 @@ target-version = "py314"
 extend-exclude = [".ha-config", ".ha-config-release"]
 
 [tool.ruff.lint]
-# Pyflakes, the serious pycodestyle errors, and import sorting. Listed explicitly: Ruff's own default set has grown
-# (pyupgrade, refurb and more), and adding those is a separate decision.
-select = ["E4", "E7", "E9", "F", "I"]
+# Pyflakes, the serious pycodestyle errors, import sorting, and pyupgrade. Listed explicitly: Ruff's own default set
+# has grown (refurb and more), and adding those is a separate decision.
+select = ["E4", "E7", "E9", "F", "I", "UP"]
